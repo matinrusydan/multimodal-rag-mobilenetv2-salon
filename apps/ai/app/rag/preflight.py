@@ -45,6 +45,15 @@ async def check(check_catalog=False):
                model_configured=bool(settings.chatgpt_model),application_session_available=available,
                session_expired=expired,provider_verified=False,
                inference_status='not_tested_no_model_call')
+    elif settings.ai_llm_provider=='openai_compatible':
+        from app.rag import openai_compatible
+        available=openai_compatible.available()
+        record('generation_configuration',available,provider='openai_compatible',
+               base_url_configured=bool(settings.openai_base_url),
+               model_configured=bool(settings.openai_model),
+               api_key_configured=bool(settings.openai_api_key),
+               provider_verified=False,
+               inference_status='not_tested_no_model_call')
     else:
         record('generation_configuration',False,provider=settings.ai_llm_provider,
                reason='RAG-only profile expects ChatGPT grant; deterministic catalog still operates')

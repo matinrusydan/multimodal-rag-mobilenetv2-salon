@@ -320,6 +320,9 @@ class RagService:
             except (ValueError,OSError,TypeError,AttributeError) as exc:
                 logger.warning('ChatGPT session unavailable (%s)',type(exc).__name__)
                 is_local=True
+        elif settings.ai_llm_provider == 'openai_compatible':
+            from app.rag import openai_compatible
+            is_local = not openai_compatible.available()
         else:
             is_local = settings.ai_llm_provider != 'gemini' or not gemini_api_key()
 
@@ -355,12 +358,23 @@ class RagService:
                     "prompt_messages": messages if generation_status == "llm_success" else None,
                     "generation_status": generation_status,
                     "source_mode": "mixed_web_kb" if webpage_docs else "kb",
-                    "actual_generation_model": (generation_model or (settings.chatgpt_model if settings.ai_llm_provider == 'chatgpt' else None)) if generation_status == "llm_success" else None,
+                    "actual_generation_model": (
+                        generation_model
+                        or (
+                            settings.chatgpt_model
+                            if settings.ai_llm_provider == 'chatgpt'
+                            else (
+                                settings.openai_model
+                                if settings.ai_llm_provider == 'openai_compatible'
+                                else None
+                            )
+                        )
+                    ) if generation_status == "llm_success" else None,
                     "generation_provider": settings.ai_llm_provider,
                     "retrieval_provider": settings.rag_retrieval_provider,
                     "business_source_mode": catalog_status,
                     "citations": citation_trace,
-                    "model_policy": "pinned" if generation_model or settings.ai_llm_provider == 'chatgpt' else "runtime_race; actual model not retained",
+                    "model_policy": "pinned" if generation_model or settings.ai_llm_provider in {'chatgpt', 'openai_compatible'} else "runtime_race; actual model not retained",
                 }
             return payload
 
@@ -381,6 +395,9 @@ class RagService:
         try:
             if settings.ai_llm_provider == 'chatgpt':
                 reply = await asyncio.wait_for(chatgpt_plan.generate(messages, model=generation_model),
+                                               timeout=settings.rag_generation_timeout_seconds)
+            elif settings.ai_llm_provider == 'openai_compatible':
+                reply = await asyncio.wait_for(openai_compatible.generate(messages, model=generation_model),
                                                timeout=settings.rag_generation_timeout_seconds)
             else:
                 reply = await asyncio.wait_for(self._call_gemini(messages, model_override=generation_model),

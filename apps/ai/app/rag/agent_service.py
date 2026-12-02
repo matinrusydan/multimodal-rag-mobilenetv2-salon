@@ -141,6 +141,65 @@ class AgentService:
                 inputs.append({'type':'function_call_output','call_id':call['call_id'],'output':json.dumps(result,ensure_ascii=False)})
         raise RuntimeError('ChatGPT agent exceeded tool-call limit')
 
+    async def _call_openai_compatible_with_tools(
+        self, query: str, context: list[str], history: list[dict]
+    ) -> dict:
+        from app.rag import openai_compatible
+
+        ctx_block = "\n".join(context) if context else "(tidak ada konteks katalog)"
+        messages: list[dict] = [
+            {
+                "role": "system",
+                "content": (
+                    SYSTEM_INSTRUCTION
+                    + "\nKONTEKS KATALOG (dapat berupa snapshot; angka live harus memakai tool):\n"
+                    + ctx_block
+                ),
+            }
+        ]
+        for h in history[-8:]:
+            role = "user" if h.get("role") == "user" else "assistant"
+            messages.append({"role": role, "content": str(h.get("content", ""))})
+        messages.append({"role": "user", "content": query})
+
+        tools = [{"type": "function", "function": decl} for decl in TOOL_DECLARATIONS]
+        tool_trace: list[dict] = []
+        for _ in range(5):
+            message = await openai_compatible.chat_completion(
+                messages, tools=tools, max_tokens=1000, temperature=0.3
+            )
+            calls = message.get("tool_calls") or []
+            if not calls:
+                reply = openai_compatible.extract_message_content(message).strip()
+                if not reply:
+                    raise RuntimeError("OpenAI-compatible agent returned no answer")
+                return {"reply": reply, "tool_trace": tool_trace}
+
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": message.get("content") or "",
+                    "tool_calls": calls,
+                }
+            )
+            for call in calls:
+                fn = call.get("function") or {}
+                name = fn.get("name", "")
+                raw_args = fn.get("arguments") or "{}"
+                args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+                if not isinstance(args, dict):
+                    raise ValueError("Tool arguments must be an object")
+                result = await execute_tool(name, args)
+                tool_trace.append({"tool": name, "args": args, "result": result})
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call.get("id", ""),
+                        "content": json.dumps(result, ensure_ascii=False),
+                    }
+                )
+        raise RuntimeError("OpenAI-compatible agent exceeded tool-call limit")
+
     def _offline_reply(self, query: str, context: list[str]) -> str:
         if context:
             return (
@@ -162,6 +221,9 @@ class AgentService:
         if settings.ai_llm_provider == 'chatgpt':
             from app.rag import chatgpt_plan
             is_local = not chatgpt_plan.available()
+        elif settings.ai_llm_provider == 'openai_compatible':
+            from app.rag import openai_compatible
+            is_local = not openai_compatible.available()
         else:
             is_local = settings.ai_llm_provider != "gemini" or not gemini_api_key()
         tool_trace: list[dict] = []
@@ -170,7 +232,12 @@ class AgentService:
             reply = self._offline_reply(query, context)
         else:
             try:
-                out = await self._call_chatgpt_with_tools(query, context, history) if settings.ai_llm_provider == 'chatgpt' else await self._call_gemini_with_tools(query, context, history)
+                if settings.ai_llm_provider == 'chatgpt':
+                    out = await self._call_chatgpt_with_tools(query, context, history)
+                elif settings.ai_llm_provider == 'openai_compatible':
+                    out = await self._call_openai_compatible_with_tools(query, context, history)
+                else:
+                    out = await self._call_gemini_with_tools(query, context, history)
                 reply = out["reply"]
                 tool_trace = out.get("tool_trace", [])
             except Exception as exc:

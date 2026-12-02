@@ -1,0 +1,384 @@
+"""Unit tests for the OpenAI-compatible gateway/router LLM provider."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import httpx
+import pytest
+
+from app.config import Settings, settings
+from app.rag import agent_service, openai_compatible, preflight, rag_service
+
+
+def _configure_runtime_bundle(monkeypatch, tmp_path):
+    rows = [
+        {
+            "id": "care:S01:v1",
+            "file": "education/conditioner-by-hair-type.md",
+            "section": "Kondisioner sesuai tipe rambut",
+            "source_type": "official_professional_guidance",
+            "text": "Gunakan kondisioner setelah keramas pada batang hingga ujung rambut.",
+        }
+    ]
+    corpus_path = tmp_path / "corpus.json"
+    corpus_path.write_bytes(json.dumps(rows).encode("utf-8"))
+    register_path = tmp_path / "source-register.json"
+    register_path.write_bytes(b"[]")
+    manifest = {
+        "contains_business_snapshot": False,
+        "document_count": 1,
+        "output_sha256": {
+            file.name: hashlib.sha256(file.read_bytes()).hexdigest()
+            for file in (corpus_path, register_path)
+        },
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    for name, value in {
+        "rag_corpus_file": corpus_path,
+        "rag_runtime_corpus_file": corpus_path,
+        "rag_retrieval_provider": "bm25_source_balanced",
+        "rag_top_k": 5,
+        "rag_live_services": False,
+        "rag_context_strategy": "head",
+        "rag_context_selection": "source_scoped",
+        "rag_generation_timeout_seconds": 50.0,
+        "web_fallback_enabled": False,
+        "ai_llm_provider": "openai_compatible",
+    }.items():
+        monkeypatch.setattr(settings, name, value)
+
+
+@pytest.mark.parametrize(
+    ("raw_url", "expected"),
+    [
+        ("https://api.openai.com/v1", "https://api.openai.com/v1/chat/completions"),
+        (
+            "https://openrouter.ai/api/v1/",
+            "https://openrouter.ai/api/v1/chat/completions",
+        ),
+        ("http://127.0.0.1:20128/v1/", "http://127.0.0.1:20128/v1/chat/completions"),
+        (
+            "https://gateway.example.test/proxy/v1/chat/completions/",
+            "https://gateway.example.test/proxy/v1/chat/completions",
+        ),
+    ],
+)
+def test_chat_completions_url_normalization(raw_url: str, expected: str) -> None:
+    assert openai_compatible.chat_completions_url(raw_url) == expected
+
+
+@pytest.mark.parametrize(
+    "bad_url", ["", "ftp://gateway.test/v1", "https://user:pass@gateway.test/v1"]
+)
+def test_chat_completions_url_rejects_invalid_urls(bad_url: str) -> None:
+    with pytest.raises(RuntimeError, match="OPENAI_BASE_URL"):
+        openai_compatible.chat_completions_url(bad_url)
+
+
+@pytest.mark.parametrize(
+    ("base_url", "api_key", "model", "expected"),
+    [
+        ("https://openrouter.ai/api/v1", "sk-secret", "gpt-4o-mini", True),
+        ("https://openrouter.ai/api/v1", None, "gpt-4o-mini", False),
+        ("http://127.0.0.1:20128/v1", None, "9router/gpt-4o-mini", True),
+        ("http://localhost:20130/v1", "", "xrouter/chat", True),
+        ("http://127.0.0.1:20128/v1", None, "", False),
+        ("", "sk-secret", "gpt-4o-mini", False),
+    ],
+)
+def test_available_rules(
+    monkeypatch, base_url: str, api_key: str | None, model: str, expected: bool
+) -> None:
+    monkeypatch.setattr(settings, "openai_base_url", base_url)
+    monkeypatch.setattr(settings, "openai_api_key", api_key)
+    monkeypatch.setattr(settings, "openai_model", model)
+    assert openai_compatible.available() is expected
+
+
+@pytest.mark.asyncio
+async def test_generate_sends_expected_request_and_parses_content(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1/")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-or-test-key")
+    monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+
+    captured: dict = {}
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["json"] = json
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "choices": [
+                    {"message": {"content": "Gunakan kondisioner di ujung rambut. [1]"}}
+                ]
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    reply = await openai_compatible.generate(
+        [{"role": "user", "content": "Cara pakai kondisioner?"}]
+    )
+
+    assert reply == "Gunakan kondisioner di ujung rambut. [1]"
+    assert captured["url"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer sk-or-test-key"
+    assert captured["json"]["model"] == "openai/gpt-4o-mini"
+    assert captured["json"]["messages"] == [
+        {"role": "user", "content": "Cara pakai kondisioner?"}
+    ]
+
+
+@pytest.mark.asyncio
+async def test_generate_handles_multipart_content_and_loopback_without_key(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "openai_base_url", "http://127.0.0.1:20128/v1")
+    monkeypatch.setattr(settings, "openai_api_key", None)
+    monkeypatch.setattr(settings, "openai_model", "local-router-model")
+
+    captured: dict = {}
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        captured["headers"] = headers
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "choices": [
+                    {
+                        "message": {
+                            "content": [
+                                {"type": "text", "text": "Bagian 1. "},
+                                {"type": "text", "text": "Bagian 2."},
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    reply = await openai_compatible.generate([{"role": "user", "content": "Uji"}])
+
+    assert reply == "Bagian 1. Bagian 2."
+    assert "Authorization" not in captured["headers"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status_code", [401, 500])
+async def test_generate_error_does_not_leak_api_key(
+    monkeypatch, status_code: int
+) -> None:
+    secret_key = "sk-super-secret-value-never-leak"
+    monkeypatch.setattr(settings, "openai_base_url", "https://gateway.example.test/v1")
+    monkeypatch.setattr(settings, "openai_api_key", secret_key)
+    monkeypatch.setattr(settings, "openai_model", "gpt-4o-mini")
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        return SimpleNamespace(
+            status_code=status_code,
+            text=f"auth error with {secret_key}",
+            json=lambda: {"error": {"message": secret_key}},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    with pytest.raises(RuntimeError, match=f"HTTP {status_code}") as exc_info:
+        await openai_compatible.generate([{"role": "user", "content": "Halo"}])
+    assert secret_key not in str(exc_info.value)
+
+
+def _base_production_env(monkeypatch) -> None:
+    env = {
+        "AI_ENV": "production",
+        "AI_INTERNAL_TOKEN": "A9c5p2Z7q4W8r6T1u3I0o5P9s2D7f4G8",
+        "AI_LLM_PROVIDER": "openai_compatible",
+        "OPENAI_BASE_URL": "http://127.0.0.1:20128/v1",
+        "OPENAI_MODEL": "gpt-4o-mini",
+        "RAG_RETRIEVAL_PROVIDER": "bm25_source_balanced",
+        "RAG_LIVE_SERVICES": "true",
+        "RAG_RUNTIME_CORPUS_FILE": "./rag/runtime/test/corpus.json",
+        "RAG_CONTEXT_SELECTION": "source_scoped",
+    }
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+
+def test_production_config_accepts_openai_compatible(monkeypatch) -> None:
+    _base_production_env(monkeypatch)
+    cfg = Settings()
+    assert cfg.production is True
+    assert cfg.ai_llm_provider == "openai_compatible"
+    assert cfg.openai_base_url == "http://127.0.0.1:20128/v1"
+    assert cfg.openai_model == "gpt-4o-mini"
+
+
+@pytest.mark.parametrize("missing", ["OPENAI_BASE_URL", "OPENAI_MODEL"])
+def test_production_config_requires_openai_compatible_fields(
+    monkeypatch, missing: str
+) -> None:
+    _base_production_env(monkeypatch)
+    monkeypatch.delenv(missing)
+    with pytest.raises(ValueError, match=missing):
+        Settings()
+
+
+@pytest.mark.parametrize(
+    "bad_url", ["ftp://bad.host/v1", "https://user:pass@bad.host/v1", "not-a-url"]
+)
+def test_production_config_rejects_invalid_openai_base_url(
+    monkeypatch, bad_url: str
+) -> None:
+    _base_production_env(monkeypatch)
+    monkeypatch.setenv("OPENAI_BASE_URL", bad_url)
+    with pytest.raises(ValueError, match="OPENAI_BASE_URL"):
+        Settings()
+
+
+@pytest.mark.asyncio
+async def test_rag_service_uses_openai_compatible_and_records_trace(
+    monkeypatch, tmp_path
+) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-test-token")
+    monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+    mock_generate = AsyncMock(
+        return_value="Gunakan kondisioner setelah keramas di batang rambut. [1]"
+    )
+    monkeypatch.setattr(openai_compatible, "generate", mock_generate)
+
+    result = await rag_service.RagService().answer(
+        "Bagaimana memakai kondisioner bilas untuk rambut kering?",
+        live_services=False,
+        include_trace=True,
+    )
+
+    mock_generate.assert_awaited_once()
+    assert result["_trace"]["generation_status"] == "llm_success"
+    assert result["_trace"]["generation_provider"] == "openai_compatible"
+    assert result["_trace"]["actual_generation_model"] == "openai/gpt-4o-mini"
+    assert result["_trace"]["model_policy"] == "pinned"
+    assert result["sources"]
+
+
+@pytest.mark.asyncio
+async def test_rag_service_falls_back_to_markdown_when_remote_key_missing(
+    monkeypatch, tmp_path
+) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1")
+    monkeypatch.setattr(settings, "openai_api_key", None)
+    monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+
+    result = await rag_service.RagService().answer(
+        "Bagaimana memakai kondisioner bilas untuk rambut kering?",
+        live_services=False,
+        include_trace=True,
+    )
+
+    assert result["_trace"]["generation_status"] == "offline_extracts"
+    assert "education/conditioner-by-hair-type" in result["reply"]
+
+
+@pytest.mark.asyncio
+async def test_rag_service_falls_back_on_gateway_timeout(monkeypatch, tmp_path) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-test-token")
+    monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+    monkeypatch.setattr(settings, "rag_generation_timeout_seconds", 0.01)
+
+    async def slow_generate(*args, **kwargs):
+        await asyncio.sleep(1.0)
+        return "terlambat"
+
+    monkeypatch.setattr(openai_compatible, "generate", slow_generate)
+
+    result = await rag_service.RagService().answer(
+        "Bagaimana memakai kondisioner bilas untuk rambut kering?",
+        live_services=False,
+        include_trace=True,
+    )
+
+    assert result["_trace"]["generation_status"] == "llm_error_offline_fallback"
+    assert "education/conditioner-by-hair-type" in result["reply"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("api_key", "expected_ok"),
+    [
+        ("sk-never-leak-this-key", True),
+        (None, False),
+    ],
+)
+async def test_preflight_checks_openai_compatible_without_leaking_secret(
+    monkeypatch, tmp_path, api_key: str | None, expected_ok: bool
+) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1")
+    monkeypatch.setattr(settings, "openai_api_key", api_key)
+    monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+
+    report = await preflight.check(check_catalog=False)
+    checks = {item["name"]: item for item in report["checks"]}
+    gen = checks["generation_configuration"]
+
+    assert gen["provider"] == "openai_compatible"
+    assert gen["ok"] is expected_ok
+    assert gen["base_url_configured"] is True
+    assert gen["model_configured"] is True
+    assert gen["api_key_configured"] is (api_key is not None)
+    if api_key:
+        assert api_key not in json.dumps(report)
+
+
+@pytest.mark.asyncio
+async def test_agent_service_runs_openai_compatible_tool_call(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "ai_llm_provider", "openai_compatible")
+    monkeypatch.setattr(settings, "openai_base_url", "http://127.0.0.1:20128/v1")
+    monkeypatch.setattr(settings, "openai_api_key", None)
+    monkeypatch.setattr(settings, "openai_model", "9router-model")
+
+    svc = agent_service.AgentService()
+    monkeypatch.setattr(
+        svc,
+        "_retrieve_context",
+        AsyncMock(return_value=["Signature Hair Spa: Rp325.000"]),
+    )
+    monkeypatch.setattr(
+        agent_service, "execute_tool", AsyncMock(return_value={"ok": True, "count": 6})
+    )
+
+    calls = iter(
+        [
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "get_services_summary", "arguments": "{}"},
+                    }
+                ],
+            },
+            {"role": "assistant", "content": "Saat ini tersedia 6 layanan aktif."},
+        ]
+    )
+
+    async def fake_completion(*args, **kwargs):
+        return next(calls)
+
+    monkeypatch.setattr(openai_compatible, "chat_completion", fake_completion)
+    res = await svc.answer("Ada berapa layanan aktif?")
+
+    assert res["reply"] == "Saat ini tersedia 6 layanan aktif."
+    assert len(res["toolTrace"]) == 1
+    assert res["toolTrace"][0]["tool"] == "get_services_summary"

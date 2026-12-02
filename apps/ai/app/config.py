@@ -27,6 +27,10 @@ class Settings:
         self.ai_llm_provider: str = os.getenv("AI_LLM_PROVIDER", "gemini")
         # ChatGPT-plan OAuth is separate from both Gemini keys and paid API keys.
         self.chatgpt_model: str = os.getenv("AI_CHATGPT_MODEL", "").strip()
+        # OpenAI-compatible gateway/router (9router, x-router, OpenRouter, custom base URL)
+        self.openai_base_url: str = os.getenv("OPENAI_BASE_URL", "").strip()
+        self.openai_api_key: str | None = (os.getenv("OPENAI_API_KEY") or "").strip() or None
+        self.openai_model: str = os.getenv("OPENAI_MODEL", "").strip()
         self.rag_retrieval_provider: str = os.getenv("RAG_RETRIEVAL_PROVIDER", "chroma")
         self.rag_live_services: bool = os.getenv("RAG_LIVE_SERVICES", "false").lower() == "true"
         self.rag_context_strategy: str = os.getenv("RAG_CONTEXT_STRATEGY", "head")
@@ -110,6 +114,8 @@ class Settings:
         """Reject unsafe production settings without reporting secret values."""
         if not self.production:
             return
+        from urllib.parse import urlsplit
+
         token = self.agent_internal_token or ''
         compact = token.lower().replace('-', '').replace('_', '').replace(' ', '')
         if (len(token) < 32 or len(set(token)) < 8
@@ -118,21 +124,29 @@ class Settings:
         )):
             raise ValueError('AI_INTERNAL_TOKEN must be a strong secret of at least 32 characters')
         required = {
-            'AI_LLM_PROVIDER': self.ai_llm_provider == 'chatgpt',
-            'AI_CHATGPT_MODEL': bool(self.chatgpt_model),
+            'AI_LLM_PROVIDER': self.ai_llm_provider in {'chatgpt', 'openai_compatible'},
             'RAG_RETRIEVAL_PROVIDER': self.rag_retrieval_provider == 'bm25_source_balanced',
             'RAG_LIVE_SERVICES': self.rag_live_services,
             'RAG_RUNTIME_CORPUS_FILE': self.rag_runtime_corpus_file is not None,
             'RAG_CONTEXT_SELECTION': self.rag_context_selection == 'source_scoped',
         }
+        if self.ai_llm_provider == 'chatgpt':
+            required['AI_CHATGPT_MODEL'] = bool(self.chatgpt_model)
+        elif self.ai_llm_provider == 'openai_compatible':
+            required['OPENAI_BASE_URL'] = bool(self.openai_base_url)
+            required['OPENAI_MODEL'] = bool(self.openai_model)
         for name, valid in required.items():
             if not os.getenv(name, '').strip() or not valid:
                 raise ValueError(f'{name} must be explicitly configured for the production RAG profile')
+        if self.ai_llm_provider == 'openai_compatible':
+            gateway = urlsplit(self.openai_base_url)
+            if (gateway.scheme not in {'http', 'https'} or not gateway.hostname
+                    or gateway.username or gateway.password or gateway.query or gateway.fragment):
+                raise ValueError('OPENAI_BASE_URL must be an HTTP(S) origin without credentials')
         if (not 1 <= self.rag_top_k <= 20
                 or self.rag_context_strategy not in {'head', 'query_window'}
                 or not 0 < self.rag_generation_timeout_seconds <= 60):
             raise ValueError('Invalid production RAG retrieval or generation limits')
-        from urllib.parse import urlsplit
         target = urlsplit(self.api_base_url)
         if (target.scheme not in {'http', 'https'} or not target.hostname
                 or target.username or target.password or target.query or target.fragment):
