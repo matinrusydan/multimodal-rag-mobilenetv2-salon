@@ -134,7 +134,9 @@ export function RolesManager() {
 
   const openPermissions = (r: RoleItem) => {
     setPermRole(r);
-    setSelectedPerms(r.permissions.map((name) => permByName.get(name)?.id ?? -1).filter((x) => x > 0));
+    setSelectedPerms(
+      r.permissions.map((name) => permByName.get(name)?.id ?? -1).filter((x) => x > 0),
+    );
     setPermOpen(true);
   };
 
@@ -225,7 +227,12 @@ export function RolesManager() {
             >
               <ShieldCheck size={14} />
             </button>
-            <button type="button" className="admin-icon-btn" onClick={() => openEdit(r)} aria-label="Edit">
+            <button
+              type="button"
+              className="admin-icon-btn"
+              onClick={() => openEdit(r)}
+              aria-label="Edit"
+            >
               <Pencil size={14} />
             </button>
             <button
@@ -300,7 +307,7 @@ export function RolesManager() {
       <Modal
         open={permOpen}
         onOpenChange={setPermOpen}
-        title={`Permission — ${permRole?.name ?? ''}`}
+        title={`Permission: ${permRole?.name ?? ''}`}
         className="admin-modal__content--wide"
         footer={
           <>

@@ -151,7 +151,7 @@ export function ConsultChat() {
         if (risk.bleach) flags.push('indikasi pewarnaan/bleaching');
         if (risk.dry) flags.push('indikasi cenderung kering');
         parts.push(
-          `Catatan: terdeteksi ${flags.join(' & ')} — perlu konfirmasi stylist saat treatment kimia.`,
+          `Catatan: terdeteksi ${flags.join(' & ')}, perlu konfirmasi stylist saat treatment kimia.`,
         );
       }
       setMessages((current) => [
@@ -173,7 +173,7 @@ export function ConsultChat() {
   return (
     <section className="consult-chat">
       <div className="consult-chat__banner">
-        <Badge tone="amber">KONSULTASI — Chatbot RAG + Analisis CV Hirarkis</Badge>
+        <Badge tone="amber">KONSULTASI: Chatbot RAG + Analisis CV Hirarkis</Badge>
       </div>
       {hairContext ? (
         <div className="consult-chat__context">

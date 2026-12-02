@@ -117,8 +117,9 @@ export interface Paged<T> {
 
 export const adminApi = {
   list: <T>(resource: string) => adminRequest<T[]>(resource),
-  /** List semua (untuk dropdown) — bypass pagination via ?all=1. */
-  listAll: <T>(resource: string) => adminRequest<Paged<T>>(`${resource}?all=1`).then((p) => p.items),
+  /** List semua (untuk dropdown), bypass pagination via ?all=1. */
+  listAll: <T>(resource: string) =>
+    adminRequest<Paged<T>>(`${resource}?all=1`).then((p) => p.items),
   listPaged: <T>(resource: string, page: number, limit: number) =>
     adminRequest<Paged<T>>(`${resource}?page=${page}&limit=${limit}`),
   create: <T>(resource: string, data: unknown) =>

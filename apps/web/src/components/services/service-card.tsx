@@ -14,14 +14,16 @@ type ServiceCardProps = {
 export function ServiceCard({ service, className }: ServiceCardProps) {
   return (
     <article className={cn('service-card', className)}>
-      <Image
-        src={service.image}
-        alt={`Layanan ${service.name}`}
-        width={720}
-        height={520}
-        className="service-card__image"
-      />
-      {service.isFeatured ? <Badge className="service-card__badge">Unggulan</Badge> : null}
+      <div className="service-card__media">
+        {service.isFeatured ? <Badge className="service-card__badge">Unggulan</Badge> : null}
+        <Image
+          src={service.image}
+          alt={`Layanan ${service.name}`}
+          width={160}
+          height={160}
+          className="service-card__image"
+        />
+      </div>
       <div className="service-card__body">
         <p className="service-card__duration">{service.durationMinutes} menit</p>
         <h3>{service.name}</h3>

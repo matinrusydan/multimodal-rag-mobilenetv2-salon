@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description:
     'Landing page TIEN SALON dengan layanan unggulan, benefit salon, testimoni, dan CTA reservasi.',
   openGraph: {
-    title: 'TIEN SALON — Reservasi Salon Modern',
+    title: 'TIEN SALON | Reservasi Salon Modern',
     description:
       'Portfolio static website untuk katalog layanan dan simulasi reservasi TIEN SALON.',
     images: [

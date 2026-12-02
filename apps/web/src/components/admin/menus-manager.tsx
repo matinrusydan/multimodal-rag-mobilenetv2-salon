@@ -12,8 +12,8 @@ import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tag } from '@/components/ui/tag';
+import { type MenuItem, type RoleItem, type RouteItem, adminApi } from '@/lib/admin-api';
 import { getAdminIcon } from '@/lib/admin-icons';
-import { adminApi, type MenuItem, type RoleItem, type RouteItem } from '@/lib/admin-api';
 
 interface FormState {
   name: string;
@@ -79,7 +79,7 @@ export function MenusManager() {
   const roleOptions = roles.map((r) => ({ value: String(r.id), label: `${r.name} (${r.code})` }));
   const routeOptions = routes.map((r) => ({
     value: r.path,
-    label: `${r.title || r.name} — ${r.path}`,
+    label: `${r.title || r.name} (${r.path})`,
   }));
   const parentOptions = parents.map((p) => ({ value: String(p.id), label: p.name }));
 

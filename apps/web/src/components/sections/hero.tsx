@@ -5,16 +5,15 @@ import { salonInfo as fallback } from '@/data/salon-info';
 export function Hero({ tagline }: { tagline?: string }) {
   const text = tagline || fallback.tagline;
   return (
-    <section className="hero-section">
+    <section className="hero-section relative z-20 overflow-visible">
       <div className="site-container hero-section__grid">
-        <div className="section-heading">
+        <div className="section-heading relative z-10">
           <p className="section-heading__eyebrow">Reservasi salon modern</p>
           <h1>
             Tampil cantik dan percaya diri bersama <span>TIEN SALON</span>
           </h1>
           <p>
-            {text} Jelajahi layanan, pilih jadwal, dan coba alur reservasi portfolio secara
-            statis.
+            {text} Jelajahi layanan, pilih jadwal, dan coba alur reservasi portfolio secara statis.
           </p>
           <div className="hero-section__actions">
             <Button href="/reservation" size="lg">
@@ -25,7 +24,7 @@ export function Hero({ tagline }: { tagline?: string }) {
             </Button>
           </div>
         </div>
-        <div className="hero-section__visual">
+        <div className="hero-section__visual relative z-30 overflow-visible">
           <HairScissorsHeroVisual />
         </div>
       </div>

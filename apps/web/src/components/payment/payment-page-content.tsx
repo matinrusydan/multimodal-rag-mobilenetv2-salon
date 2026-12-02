@@ -83,7 +83,7 @@ export function PaymentPageContent() {
   return (
     <section className="payment-page">
       <div className="payment-page__banner">
-        <Badge tone="amber">SIMULASI PEMBAYARAN — Tidak ada transaksi nyata</Badge>
+        <Badge tone="amber">SIMULASI PEMBAYARAN: Tidak ada transaksi nyata</Badge>
       </div>
       <div className="payment-page__summary">
         <span>Invoice</span>

@@ -9,7 +9,7 @@ export default function NotFoundPage() {
       <div className="site-container">
         <EmptyState
           icon={<SearchX size={28} />}
-          title="404 — Halaman Tidak Ditemukan"
+          title="404: Halaman Tidak Ditemukan"
           description="Halaman yang kamu cari tidak tersedia atau telah dipindahkan."
         />
         <div className="not-found-actions">

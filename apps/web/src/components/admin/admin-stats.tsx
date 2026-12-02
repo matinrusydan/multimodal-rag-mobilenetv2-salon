@@ -63,15 +63,13 @@ export function AdminStats() {
     {
       icon: TrendingUp,
       label: 'Pemasukan',
-      value: stats.revenue ? formatRupiah(stats.revenue.totalPaid) : '—',
-      desc: stats.revenue
-        ? `${stats.revenue.countPaid} transaksi lunas`
-        : 'Tidak tersedia',
+      value: stats.revenue ? formatRupiah(stats.revenue.totalPaid) : '-',
+      desc: stats.revenue ? `${stats.revenue.countPaid} transaksi lunas` : 'Tidak tersedia',
     },
     {
       icon: ShoppingBag,
       label: 'Reservasi',
-      value: stats.reservations ? String(stats.reservations.total) : '—',
+      value: stats.reservations ? String(stats.reservations.total) : '-',
       desc: stats.reservations
         ? stats.reservations.byStatus.map((s) => `${s.count} ${s.status}`).join(', ') || 'belum ada'
         : 'Tidak tersedia',
@@ -79,13 +77,13 @@ export function AdminStats() {
     {
       icon: Scissors,
       label: 'Layanan',
-      value: stats.services ? String(stats.services.stats.active) : '—',
+      value: stats.services ? String(stats.services.stats.active) : '-',
       desc: stats.services ? `${stats.services.stats.total} total layanan` : 'Tidak tersedia',
     },
     {
       icon: CreditCard,
       label: 'Pending Bayar',
-      value: stats.revenue ? String(stats.revenue.pendingCount) : '—',
+      value: stats.revenue ? String(stats.revenue.pendingCount) : '-',
       desc: 'pembayaran belum lunas',
     },
   ];
@@ -108,9 +106,7 @@ export function AdminStats() {
               </div>
               <div>
                 <span className="admin-stat-card__label">{card.label}</span>
-                <strong className="admin-stat-card__value">
-                  {loading ? '…' : card.value}
-                </strong>
+                <strong className="admin-stat-card__value">{loading ? '…' : card.value}</strong>
                 <span className="admin-stat-card__desc">{card.desc}</span>
               </div>
             </Link>

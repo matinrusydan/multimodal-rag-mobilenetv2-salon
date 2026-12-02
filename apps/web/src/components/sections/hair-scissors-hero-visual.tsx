@@ -41,24 +41,18 @@ function BarbersScissorsModel() {
     scene.scale.set(1, 1, 1);
     scene.position.set(0, 0, 0);
 
-    // Center pivot point
+    // Center pivot point and normalize scale
     const box = new Box3().setFromObject(scene);
     const center = new Vector3();
     box.getCenter(center);
 
-    scene.position.x = -center.x;
-    scene.position.y = -center.y;
-    scene.position.z = -center.z;
-
-    // Auto-normalize scale to be larger
     const size = new Vector3();
     box.getSize(size);
     const maxDim = Math.max(size.x, size.y, size.z);
-    if (maxDim > 0) {
-      const targetSize = 1.99; // Larger target size to fill space better
-      const scaleFactor = targetSize / maxDim;
-      scene.scale.set(scaleFactor, scaleFactor, scaleFactor);
-    }
+    const scaleFactor = maxDim > 0 ? 2.18 / maxDim : 1;
+
+    scene.scale.set(scaleFactor, scaleFactor, scaleFactor);
+    scene.position.set(-center.x * scaleFactor, -center.y * scaleFactor, -center.z * scaleFactor);
   }, [scene]);
 
   useFrame((_, delta) => {
@@ -71,7 +65,7 @@ function BarbersScissorsModel() {
 
   return (
     <Float floatIntensity={1.1} rotationIntensity={0.4} speed={1.3}>
-      <group ref={modelRef} rotation={[0.2, -0.6, -0.1]} position={[0, -0.1, 0]}>
+      <group ref={modelRef} rotation={[0.2, -0.6, -0.1]} position={[0, 0.15, 0]}>
         <primitive object={scene} />
       </group>
     </Float>
@@ -87,7 +81,7 @@ function SceneContent() {
       <Suspense fallback={null}>
         <BarbersScissorsModel />
         <Environment preset="studio" />
-        <ContactShadows blur={2.2} far={5} opacity={0.26} position={[0, -1.7, 0]} scale={5} />
+        <ContactShadows blur={2.0} far={3.5} opacity={0.28} position={[0, -1.18, 0]} scale={3.6} />
       </Suspense>
       <OrbitControls
         autoRotate={false}
@@ -95,6 +89,7 @@ function SceneContent() {
         enableZoom={false}
         maxPolarAngle={Math.PI / 1.85}
         minPolarAngle={Math.PI / 3.4}
+        target={[0, 0.05, 0]}
       />
     </>
   );
@@ -120,12 +115,12 @@ export function HairScissorsHeroVisual() {
 
   if (webGLSupported === null) {
     // Prevent flash of content during mount check
-    return <div className="w-full h-[400px] sm:h-[450px] md:h-[500px]" />;
+    return <div className="w-full h-[400px] sm:h-[450px] md:h-[500px] relative z-30" />;
   }
 
   if (webGLSupported === false) {
     return (
-      <div className="w-full h-[400px] sm:h-[450px] md:h-[500px] flex items-center justify-center relative overflow-hidden bg-gradient-to-tr from-[#faf6f0] to-[#f5ebd6] rounded-[2rem] p-6 border border-white/20 shadow-[0_20px_50px_rgba(136,14,79,0.04)]">
+      <div className="w-full h-[400px] sm:h-[450px] md:h-[500px] flex items-center justify-center relative z-30 overflow-hidden bg-gradient-to-tr from-[#faf6f0] to-[#f5ebd6] rounded-[2rem] p-6 border border-white/20 shadow-[0_20px_50px_rgba(136,14,79,0.04)]">
         <div className="absolute inset-0 bg-white/30 backdrop-blur-sm pointer-events-none" />
         <div className="relative w-[85%] h-[85%] flex items-center justify-center">
           <Image
@@ -142,12 +137,14 @@ export function HairScissorsHeroVisual() {
 
   return (
     <div
-      className="w-full h-[400px] sm:h-[450px] md:h-[500px] relative"
+      className="w-full h-[400px] sm:h-[450px] md:h-[500px] relative z-30 overflow-visible"
       aria-label="Visual 3D gunting rambut TIEN SALON"
     >
-      <Canvas camera={{ fov: 34, position: [0, 0, 4.0] }} dpr={[1, 1.8]} shadows>
-        <SceneContent />
-      </Canvas>
+      <div className="absolute inset-x-0 -top-10 -bottom-20 z-30">
+        <Canvas camera={{ fov: 35, position: [0, 0, 4.7] }} dpr={[1, 1.8]} shadows>
+          <SceneContent />
+        </Canvas>
+      </div>
     </div>
   );
 }
