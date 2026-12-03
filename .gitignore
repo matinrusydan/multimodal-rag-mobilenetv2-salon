@@ -46,7 +46,7 @@ apps/api/cv/weights/*.onnx
 apps/api/cv/weights/*.onnx.data
 apps/api/cv/weights/*.tflite
 apps/api/cv/weights/*.task
-apps/api/cv/geometry/weights/
+apps/api/cv/weights/
 apps/ai/cv/weights/*.pth
 apps/ai/cv/weights/*.pt
 apps/ai/cv/weights/*.onnx
@@ -70,7 +70,7 @@ data/test/
 apps/api/cv/dataset/extra/
 apps/api/cv/dataset/new_dataset/
 apps/api/cv/dataset/*.zip
-apps/api/cv/geometry/data/
+apps/api/cv/data/
 # CATATAN: apps/api/cv/dataset/figaro1k/ = dataset FINAL terkurasi -> SENGAJA di-track (jangan di-ignore)
 
 # CV source recovery (materi lokal/kandidat; metadata atau skrip tetap boleh di-track)
@@ -100,12 +100,12 @@ apps/api/cv/viewpoint/reports/*.err
 
 # Artefak riset sementara (figur & log; metrik JSON tetap di-commit)
 apps/api/cv/reports/*.png
-apps/api/cv/geometry/reports/**/*.png
-apps/api/cv/geometry/reports/**/*.jpg
-apps/api/cv/geometry/reports/**/*.jpeg
+apps/api/cv/reports/**/*.png
+apps/api/cv/reports/**/*.jpg
+apps/api/cv/reports/**/*.jpeg
 apps/api/cv/annotation/reports/**/*.png
-apps/api/cv/geometry/reports/*.log
-apps/api/cv/geometry/reports/*.log.err
+apps/api/cv/reports/*.log
+apps/api/cv/reports/*.log.err
 *.bak
 
 # Secrets / lokal-only
@@ -125,27 +125,35 @@ apps/api/cv/geometry/reports/*.log.err
 # Agent docs (lokal saja, jangan commit)
 AGENTS.md
 PRD.md
+/docs/
 
 # Local research papers and generated submission outputs (keep outside Git)
 /artikel/
 /output/
-docs/project-memory.md
 
 # CV outputs - visualization outputs
 apps/api/cv/outputs/
 
 # CV experiment artifacts (weights, tensors, dataset images) - ratusan MB, jangan masuk Git
 # Metrik JSON, manifest, dan laporan .md tetap di-track
-apps/api/cv/geometry/experiments/**/weights/
-apps/api/cv/geometry/experiments/**/dataset/
-apps/api/cv/geometry/partner_dataset/
-apps/api/cv/geometry/partner_dataset_excluded/
+apps/api/cv/experiments/**/weights/
+apps/api/cv/experiments/**/dataset/
+apps/api/cv/partner_dataset/
+apps/api/cv/partner_dataset_excluded/
 # Gambar review leakage audit (pasangan/preview/sheet); pairs.json dan temuan tetap di-track
-apps/api/cv/geometry/experiments/**/leakage-audit-v1/*.jpg
-apps/api/cv/geometry/experiments/**/leakage-audit-v1/previews/
+apps/api/cv/experiments/**/leakage-audit-v1/*.jpg
+apps/api/cv/experiments/**/leakage-audit-v1/previews/
 
 # BEGIN oh-my-opencode-slim worktrees
 .slim/worktrees/
 .slim/worktrees.json
 # END oh-my-opencode-slim worktrees
+
+# Clean workspace reorganization (2026-12-02)
+/archive_experiments/
+/academic_sandbox/
+/datasets/02_new_dataset_backview/
+/datasets/03_partner_tunnel_website/
+# CATATAN: /datasets/01_figaro1k_manual/ tetap dibiarkan ter-track (pengganti apps/api/cv/dataset/figaro1k/)
+
 

@@ -78,7 +78,7 @@ Monorepo pnpm + Turbo dengan tiga aplikasi. Alur konsultasi: browser → route h
 
 ## Batas pekerjaan Computer Vision
 
-- Implementasi CV baru hanya di `apps/api/cv/geometry/` atau `apps/api/cv/annotation/`. Jangan mengubah/menghapus/menimpa `scripts/`, dataset, `preprocessed_*`, bobot, atau label lama. Runtime inferensi yang sudah ada berada di `apps/ai`; roadmap geometris bukan bukti pipeline baru sudah terintegrasi.
+- Implementasi CV aktif berada di `apps/api/cv/` (dimodularisasi ke `00_kurasi_dan_pose/` s.d. `04_pipeline/` & `tests/`); arsip lama (`scripts/`, `annotation/`, `weights/` lama) berada di `archive_experiments/`. Jangan mengubah/menghapus/menimpa dataset bersih di `datasets/`. Runtime inferensi aktif berada di `apps/ai/app/cv/hierarchical.py`.
 - Tentukan fase dari roadmap; baca `docs/07-fase0-verifikasi-gate.md` untuk Fase 0 dan `docs/06-kajian-matematis-referensi.md` untuk dasar angka/rumus. Jangan membangun pipeline geometris sebelum gate MediaPipe back-view lulus. Status kondisional bukan kelulusan; verifikasi artefak keputusan sebelum melanjutkan.
 - Gunakan rasio relatif dan head-unit canon 7.5–8, bukan golden ratio φ atau panjang absolut dalam cm. Pseudo-label Gemini/quartile geometris bukan ground truth final.
 - Script eksperimen harus mempunyai seed tetap dan `--help`; split mencegah leakage/near-duplicate; laporkan macro-F1, bukan accuracy saja.

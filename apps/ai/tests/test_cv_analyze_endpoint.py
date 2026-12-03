@@ -45,7 +45,7 @@ async def test_analyze_rejects_small_image():
 
 @pytest.mark.asyncio
 async def test_analyze_runs_hierarchical_pipeline_on_sample_image():
-    sample = Path(__file__).resolve().parents[2] / "api" / "cv" / "dataset" / "figaro1k" / "lurus" / "00001.jpg"
+    sample = Path(__file__).resolve().parents[3] / "datasets" / "01_figaro1k_manual" / "images" / "lurus" / "00001.jpg"
     if not sample.exists():
         pytest.skip("Sample dataset image not present locally")
 

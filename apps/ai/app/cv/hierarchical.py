@@ -1,4 +1,4 @@
-"""Bridge between FastAPI and the Phase 4 Hierarchical CV Pipeline in apps/api/cv/geometry."""
+"""Bridge between FastAPI and the Phase 4 Hierarchical CV Pipeline in apps/api/cv."""
 
 from __future__ import annotations
 
@@ -10,16 +10,20 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Locate apps/api/cv/geometry
+# Locate apps/api/cv
 AI_APP_DIR = Path(__file__).resolve().parents[2]  # apps/ai
 REPO_ROOT = AI_APP_DIR.parent.parent  # workspace root
-GEOMETRY_DIR = REPO_ROOT / "apps" / "api" / "cv" / "geometry"
-if str(GEOMETRY_DIR) not in sys.path:
-    sys.path.insert(0, str(GEOMETRY_DIR))
+CV_DIR = REPO_ROOT / "apps" / "api" / "cv"
+if str(CV_DIR) not in sys.path:
+    sys.path.insert(0, str(CV_DIR))
+
+from module_loader import install_import_hook  # noqa: E402
+
+install_import_hook()
 
 # Champion 3-class hair type model path (verified partner retrain)
 CHAMPION_3CLASS_TYPE_ONNX = (
-    GEOMETRY_DIR
+    CV_DIR
     / "experiments"
     / "partner-20261114-threeclass-corrected-seed42"
     / "weights"
@@ -50,10 +54,15 @@ def get_hierarchical_pipeline(type_onnx: Path | None = None):
                 target_type_onnx = CHAMPION_3CLASS_TYPE_ONNX
 
         if target_type_onnx is not None:
-            logger.info("Initializing HierarchicalHairPipeline with type_onnx=%s", target_type_onnx)
+            logger.info(
+                "Initializing HierarchicalHairPipeline with type_onnx=%s",
+                target_type_onnx,
+            )
             _pipeline = HierarchicalHairPipeline(type_onnx=target_type_onnx)
         else:
-            logger.info("Initializing HierarchicalHairPipeline with default ONNX models...")
+            logger.info(
+                "Initializing HierarchicalHairPipeline with default ONNX models..."
+            )
             _pipeline = HierarchicalHairPipeline()
     return _pipeline
 
@@ -92,9 +101,7 @@ def run_hierarchical_analysis(buffer: bytes) -> dict[str, Any]:
     volume_label = volume_dict.get("volume_class")
     volume_conf = volume_dict.get("confidence")
     volume_res = (
-        {"label": volume_label, "confidence": volume_conf}
-        if volume_label
-        else None
+        {"label": volume_label, "confidence": volume_conf} if volume_label else None
     )
 
     # Confidence status

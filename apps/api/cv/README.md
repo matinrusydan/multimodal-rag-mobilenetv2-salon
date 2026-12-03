@@ -1,43 +1,22 @@
-# CV — Modularisasi Pipeline Computer Vision
+# CV — Modul Computer Vision Aktif (`apps/api/cv/`)
 
-> Pipeline Computer Vision untuk klasifikasi rambut salon, dipecah menjadi **modul terpisah** agar jelas batas tanggung jawab tiap tahap.
+Direktori pembuatan, pelatihan, evaluasi, dan inferensi model **Computer Vision** aktif berada di [`apps/api/cv/`](file:///c:/laragon/www/RAG-salon/apps/api/cv/), dimodularisasi ke dalam 5 sub-modul berurutan berdasarkan alur pengerjaan (dengan [`module_loader.py`](file:///c:/laragon/www/RAG-salon/apps/api/cv/module_loader.py) untuk resolver _import_ `importlib`). Seluruh eksperimen lama (`scripts/`, `hair_length/`, `hair_type/`, `viewpoint/`, `pipeline/`, `main.ipynb` termasuk eksperimen _golden ratio_) sudah diarsipkan di `../../archive_experiments/`.
 
-## Arsitektur Modul
+## Modularisasi Pipeline (`apps/api/cv/`)
 
-```
-Foto user (mentah)
-      ↓
-[ common/ ]        utilitas bersama (preprocessing, constants, io)
-      ↓
-[ hair_type/ ]     TAHAP 1 — jenis rambut (lurus/bergelombang/keriting/sangat-keriting)
-[ hair_length/ ]   TAHAP 2 — panjang rambut (pendek/pendek-menengah/menengah/panjang)
-              ↓
-[ pipeline/ ]      orkestrasi end-to-end + adaptor ke apps/ai
-```
+1. **`00_kurasi_dan_pose/` (Pra-pipeline & kurasi):**
+   - `01_pose_feasibility.py`, `02_curate_dataset.py`, `03_audit_split_leakage.py`, `04_build_curated_split.py`, `05_prepare_supplemental_retrain.py`
+2. **`01_klasifikasi/` (Stage 1 — Jenis Rambut, EfficientNetV2-S 3 kelas):**
+   - `01_hair_type_model.py`, `02_train_hair_type.py`, `03_train_three_class_experiment.py` (bobot juara: `experiments/partner-20261114-threeclass-corrected-seed42/weights/hair_type.onnx`)
+3. **`02_segmentasi/` (Stage 2 — Segmentasi Rambut MobileNetV2-UNet & Siluet MobileNetV3):**
+   - `01_extract_figaro_masks.py`, `02_unet_model.py`, `03_train_segmentation.py`, `04_segment_infer.py`, `05_person_segment_infer.py`, `06_threshold_binary.py` (bobot di `weights/`)
+4. **`03_geometri_satuan_kepala/` (Geometri _Pose-Free_ kanon `7,5–8` tinggi kepala):**
+   - `01_detect_tied_hair.py`, `02_extract_mask_features.py`, `03_measure_length.py`, `04_measure_volume.py`
+5. **`04_pipeline/` & `tests/`:**
+   - `04_pipeline/01_classify_hierarchical.py` (orkestrator end-to-end)
+   - `tests/test_00_01_...` hingga `tests/test_04_01_...` (`unittest discover -s apps/api/cv/tests -t apps/api/cv -p "test_*.py"`)
 
-## Prinsip
+## Koneksi ke `apps/ai/` & `datasets/`
 
-1. **Jenis foto data** — dataset training hair_type/length menggunakan foto dari arah belakang.
-2. **Isolasi modul** — tiap folder mandiri (script + weights + reports sendiri).
-3. **Tulis ulang** — modul baru ditulis bersih, bukan copy mentah `scripts/` lama.
-4. **Label tetap** — nama kelas konsisten dengan `apps/ai` & UI (lihat `common/constants.py`).
-
-## Modul
-
-| Folder | Peran | Status |
-|---|---|---|
-| `hair_type/` | Klasifikasi jenis rambut (CNN) | aktif |
-| `hair_length/` | Klasifikasi panjang rambut (CNN) | aktif |
-| `common/` | Utilitas dibagi (preprocessing, constants, io) | aktif |
-| `pipeline/` | Orkestrasi end-to-end | aktif |
-
-## Model & Path
-
-- Weights ONNX besar tetap di `../weights/` (di-gitignore) atau disalin ke folder modul sesuai kebutuhan deploy.
-- Dataset besar (`../dataset/`, `../preprocessed_*`) tetap di lokasi lama.
-- `apps/ai` mengonsumsi model via adaptor (`pipeline/adapters.py`).
-
-## Referensi
-
-- Roadmap: `docs/08-roadmap-cv-lengkap.md`
-- Kajian matematis: `docs/06-kajian-matematis-referensi.md`
+- **FastAPI (`apps/ai/app/cv/hierarchical.py`):** mengaktifkan `module_loader.install_import_hook()` lalu memanggil `classify_hierarchical` dan `measure_length` untuk `/ai/analyze` (dipanggil proxy Express `/api/analyze`).
+- **`datasets/` (Akar Proyek):** 3 sumber data bersih terpisah (`01_figaro1k_manual/`, `02_new_dataset_backview/`, `03_partner_tunnel_website/`).
