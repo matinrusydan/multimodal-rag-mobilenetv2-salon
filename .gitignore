@@ -46,7 +46,9 @@ apps/api/cv/weights/*.onnx
 apps/api/cv/weights/*.onnx.data
 apps/api/cv/weights/*.tflite
 apps/api/cv/weights/*.task
-apps/api/cv/weights/
+apps/api/cv/weights/*
+!apps/api/cv/weights/hair_segmentation.onnx
+!apps/api/cv/weights/person_segmentation_lraspp.onnx
 apps/ai/cv/weights/*.pth
 apps/ai/cv/weights/*.pt
 apps/ai/cv/weights/*.onnx
@@ -136,7 +138,9 @@ apps/api/cv/outputs/
 
 # CV experiment artifacts (weights, tensors, dataset images) - ratusan MB, jangan masuk Git
 # Metrik JSON, manifest, dan laporan .md tetap di-track
-apps/api/cv/experiments/**/weights/
+apps/api/cv/experiments/**/weights/*
+!apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/weights/
+!apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/weights/hair_type.onnx
 apps/api/cv/experiments/**/dataset/
 apps/api/cv/partner_dataset/
 apps/api/cv/partner_dataset_excluded/
@@ -157,3 +161,4 @@ apps/api/cv/experiments/**/leakage-audit-v1/previews/
 # CATATAN: /datasets/01_figaro1k_manual/ tetap dibiarkan ter-track (pengganti apps/api/cv/dataset/figaro1k/)
 
 
+.neon

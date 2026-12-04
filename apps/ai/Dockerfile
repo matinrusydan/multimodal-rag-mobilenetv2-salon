@@ -33,6 +33,9 @@ COPY apps/api/cv/01_klasifikasi /app/apps/api/cv/01_klasifikasi
 COPY apps/api/cv/02_segmentasi /app/apps/api/cv/02_segmentasi
 COPY apps/api/cv/03_geometri_satuan_kepala /app/apps/api/cv/03_geometri_satuan_kepala
 COPY apps/api/cv/04_pipeline /app/apps/api/cv/04_pipeline
+COPY apps/api/cv/weights/hair_segmentation.onnx /app/apps/api/cv/weights/hair_segmentation.onnx
+COPY apps/api/cv/weights/person_segmentation_lraspp.onnx /app/apps/api/cv/weights/person_segmentation_lraspp.onnx
+COPY apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/weights/hair_type.onnx /app/apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/weights/hair_type.onnx
 USER salon
 EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

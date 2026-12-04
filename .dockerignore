@@ -24,6 +24,10 @@
 !apps/api/cv/03_geometri_satuan_kepala/*.py
 !apps/api/cv/04_pipeline/
 !apps/api/cv/04_pipeline/*.py
+!apps/api/cv/weights/
+!apps/api/cv/experiments/
+!apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/
+!apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/weights/
 !apps/ai/
 !apps/ai/Dockerfile
 !apps/ai/requirements-rag.lock.txt
@@ -58,3 +62,8 @@
 **/*.safetensors
 **/*.zip
 **/*.pdf
+
+# Include only the 3 production champion ONNX weights for apps/ai/Dockerfile.
+!apps/api/cv/weights/hair_segmentation.onnx
+!apps/api/cv/weights/person_segmentation_lraspp.onnx
+!apps/api/cv/experiments/partner-20261114-threeclass-corrected-seed42/weights/hair_type.onnx
