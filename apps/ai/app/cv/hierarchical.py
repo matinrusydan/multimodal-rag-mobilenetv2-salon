@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,35 @@ CHAMPION_3CLASS_TYPE_ONNX = (
 _pipeline = None
 
 
+def _resolve_onnx_path(
+    explicit: Path | None,
+    env_names: tuple[str, ...],
+    weights_filename: str,
+    fallback: Path | None = None,
+) -> Path | None:
+    """Resolve an ONNX model path from explicit arg, env vars, CV_WEIGHTS_DIR, or fallback."""
+    if explicit is not None:
+        return Path(explicit)
+
+    for env_name in env_names:
+        raw = os.getenv(env_name, "").strip()
+        if raw:
+            candidate = Path(raw)
+            if candidate.is_file():
+                return candidate
+
+    weights_dir = os.getenv("CV_WEIGHTS_DIR", "").strip()
+    if weights_dir:
+        candidate = Path(weights_dir) / weights_filename
+        if candidate.is_file():
+            return candidate
+
+    if fallback is not None and fallback.is_file():
+        return fallback
+
+    return None
+
+
 def reset_hierarchical_pipeline() -> None:
     """Reset cached pipeline instance (useful in tests and reloads)."""
     global _pipeline
@@ -40,25 +70,44 @@ def reset_hierarchical_pipeline() -> None:
 
 
 def get_hierarchical_pipeline(type_onnx: Path | None = None):
+    """Return cached HierarchicalHairPipeline, resolving ONNX paths lazily."""
     global _pipeline
     if _pipeline is None:
-        import os
         from classify_hierarchical import HierarchicalHairPipeline
 
-        target_type_onnx = type_onnx
-        if target_type_onnx is None:
-            env_type = os.getenv("MODEL_TYPE_PATH") or os.getenv("CV_TYPE_ONNX")
-            if env_type and Path(env_type).exists():
-                target_type_onnx = Path(env_type)
-            elif CHAMPION_3CLASS_TYPE_ONNX.exists():
-                target_type_onnx = CHAMPION_3CLASS_TYPE_ONNX
+        specs = (
+            (
+                "type_onnx",
+                ("MODEL_TYPE_PATH", "CV_TYPE_ONNX"),
+                "hair_type.onnx",
+                CHAMPION_3CLASS_TYPE_ONNX,
+            ),
+            (
+                "seg_onnx",
+                ("MODEL_SEG_PATH", "CV_SEG_ONNX"),
+                "hair_segmentation.onnx",
+                None,
+            ),
+            (
+                "person_onnx",
+                ("MODEL_PERSON_PATH", "CV_PERSON_ONNX"),
+                "person_segmentation_lraspp.onnx",
+                None,
+            ),
+        )
+        resolved: dict[str, Path] = {}
+        for arg_name, env_names, filename, fallback in specs:
+            explicit = type_onnx if arg_name == "type_onnx" else None
+            path = _resolve_onnx_path(explicit, env_names, filename, fallback=fallback)
+            if path is not None:
+                resolved[arg_name] = path
 
-        if target_type_onnx is not None:
+        if resolved:
             logger.info(
-                "Initializing HierarchicalHairPipeline with type_onnx=%s",
-                target_type_onnx,
+                "Initializing HierarchicalHairPipeline with overrides=%s",
+                {k: str(v) for k, v in resolved.items()},
             )
-            _pipeline = HierarchicalHairPipeline(type_onnx=target_type_onnx)
+            _pipeline = HierarchicalHairPipeline(**resolved)
         else:
             logger.info(
                 "Initializing HierarchicalHairPipeline with default ONNX models..."
