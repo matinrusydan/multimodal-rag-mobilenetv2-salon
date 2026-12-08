@@ -40,9 +40,12 @@ describe('isolated production environment validation', () => {
     'rejects known example/development values for %s even when padded',
     async (key) => {
       vi.stubEnv('NODE_ENV', 'production');
-      vi.stubEnv(key, key === 'JWT_SECRET'
-        ? 'change-me-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
-        : 'dev-internal-token-change-me-xxxxxxxxxxxx');
+      vi.stubEnv(
+        key,
+        key === 'JWT_SECRET'
+          ? 'change-me-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+          : 'dev-internal-token-change-me-xxxxxxxxxxxx',
+      );
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       await expect(import('../src/config/env')).rejects.toThrow('Validasi environment gagal');
     },
@@ -71,9 +74,12 @@ describe('isolated production environment validation', () => {
     expect((await import('../src/config/env')).env.TRUST_PROXY).toBe(Number(value));
   });
 
-  it.each(['true', '0', '6', '-1', '1.5', 'loopback', '*', ''])('rejects unsafe/invalid proxy setting %s', async (value) => {
-    vi.stubEnv('TRUST_PROXY', value);
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await expect(import('../src/config/env')).rejects.toThrow('Validasi environment gagal');
-  });
+  it.each(['true', '0', '6', '-1', '1.5', 'loopback', '*', ''])(
+    'rejects unsafe/invalid proxy setting %s',
+    async (value) => {
+      vi.stubEnv('TRUST_PROXY', value);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      await expect(import('../src/config/env')).rejects.toThrow('Validasi environment gagal');
+    },
+  );
 });

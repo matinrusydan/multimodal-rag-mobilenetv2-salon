@@ -49,8 +49,17 @@ export function SuccessPage() {
       <h1>Reservasi Berhasil! 🎉</h1>
       <p>Tim TIEN SALON akan menghubungi Anda untuk konfirmasi.</p>
       <div className="success-card__badges">
-        <Badge tone="amber">Menunggu Konfirmasi</Badge>
-        <Badge tone="success">Simulasi Berhasil</Badge>
+        {payment.status === 'paid' ? (
+          <>
+            <Badge tone="success">Pembayaran Terverifikasi</Badge>
+            <Badge tone="rose">Reservasi Dikonfirmasi</Badge>
+          </>
+        ) : (
+          <>
+            <Badge tone="amber">Menunggu Konfirmasi</Badge>
+            <Badge tone="success">Pesanan Tercatat</Badge>
+          </>
+        )}
       </div>
       <div className="summary-card success-card__summary">
         <div className="summary-card__header">

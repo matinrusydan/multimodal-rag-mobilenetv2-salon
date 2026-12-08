@@ -13,7 +13,7 @@
  *
  * Hanya mematikan proses yang MEMEGANG port tsb, bukan proses lain.
  */
-import { spawnSync, spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 const argv = process.argv.slice(2);

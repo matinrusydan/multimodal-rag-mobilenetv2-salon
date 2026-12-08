@@ -31,9 +31,16 @@ async function proxyApp() {
   const app = express();
   app.use(express.json());
   app.post('/chat', async (req, res) => res.json(await aiChat(req.body)));
-  app.post('/agent', async (req, res) => res.json(await aiAgent(req.body, {
-    userId: 42, name: 'Fixture', permissions: ['services.read'], type: 1,
-  })));
+  app.post('/agent', async (req, res) =>
+    res.json(
+      await aiAgent(req.body, {
+        userId: 42,
+        name: 'Fixture',
+        permissions: ['services.read'],
+        type: 1,
+      }),
+    ),
+  );
   app.get('/knowledge', knowledge.list);
   app.get('/knowledge/:name', knowledge.get);
   app.use(errorHandler);
@@ -46,21 +53,31 @@ describe('isolated safe AI proxies', () => {
   it('preserves chat data, agent RBAC context, and internal-only token forwarding', async () => {
     vi.mocked(fetch).mockImplementation(async () => Response.json({ data: { answer: 'Jawaban' } }));
     const app = await proxyApp();
-    expect((await request(app).post('/chat').send({ message: 'Halo' })).body).toEqual({ answer: 'Jawaban' });
+    expect((await request(app).post('/chat').send({ message: 'Halo' })).body).toEqual({
+      answer: 'Jawaban',
+    });
     const chat = vi.mocked(fetch).mock.calls[0];
     expect(chat[0]).toBe('http://127.0.0.1:1/ai/chat');
     expect(chat[1]?.headers).not.toHaveProperty('X-Internal-Token');
     expect(chat[1]?.signal).toBeInstanceOf(AbortSignal);
 
-    const agent = await request(app).post('/agent').send({ message: 'Layanan', auth: { userId: 999, type: 0 } });
+    const agent = await request(app)
+      .post('/agent')
+      .send({ message: 'Layanan', auth: { userId: 999, type: 0 } });
     expect(agent.status).toBe(200);
     const agentOptions = vi.mocked(fetch).mock.calls[1][1];
     expect(agentOptions?.headers).toHaveProperty('X-Internal-Token', process.env.AI_INTERNAL_TOKEN);
     expect(agentOptions?.redirect).toBe('error');
     expect(JSON.parse(String(agentOptions?.body)).auth).toEqual({
-      userId: 42, name: 'Fixture', permissions: ['services.read'], type: 1,
+      userId: 42,
+      name: 'Fixture',
+      permissions: ['services.read'],
+      type: 1,
     });
-    expect((await request(app).get('/knowledge')).body).toEqual({ ok: true, data: { answer: 'Jawaban' } });
+    expect((await request(app).get('/knowledge')).body).toEqual({
+      ok: true,
+      data: { answer: 'Jawaban' },
+    });
     expect(vi.mocked(fetch).mock.calls[2][1]?.headers).toHaveProperty('X-Internal-Token');
   });
 
@@ -119,7 +136,8 @@ describe('isolated safe AI proxies', () => {
 
   it('handles timeouts while reading the success body', async () => {
     vi.mocked(fetch).mockResolvedValue({
-      ok: true, status: 200,
+      ok: true,
+      status: 200,
       json: () => Promise.reject(Object.assign(new Error(secretBody), { name: 'TimeoutError' })),
     } as unknown as Response);
     const res = await request(await proxyApp()).get('/knowledge');

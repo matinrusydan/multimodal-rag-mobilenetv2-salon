@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+/** Batas panjang karakter yang dikalibrasi dengan kartu layanan di beranda dan katalog. */
+export const SERVICE_FIELD_LIMITS = {
+  nameMax: 36,
+  categoryMax: 24,
+  descriptionMax: 160,
+} as const;
+
 export const ServiceSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),

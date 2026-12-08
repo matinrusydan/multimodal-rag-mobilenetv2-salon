@@ -5,7 +5,10 @@ import { FeaturedServices } from '@/components/sections/featured-services';
 import { Hero } from '@/components/sections/hero';
 import { Testimonials } from '@/components/sections/testimonials';
 import { WhyChooseUs } from '@/components/sections/why-choose-us';
+import { getServices } from '@/lib/catalog';
 import { getSalonInfo } from '@/lib/salon-info';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Beranda',
@@ -28,11 +31,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const salonInfo = await getSalonInfo();
+  const [salonInfo, services] = await Promise.all([getSalonInfo(), getServices()]);
   return (
     <>
       <Hero tagline={salonInfo.tagline} />
-      <FeaturedServices />
+      <FeaturedServices services={services} />
       <WhyChooseUs />
       <Testimonials />
       <CTABanner />

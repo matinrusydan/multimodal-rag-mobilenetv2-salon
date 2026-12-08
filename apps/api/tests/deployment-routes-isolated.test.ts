@@ -42,7 +42,12 @@ beforeEach(() => {
   vi.stubEnv('CORS_ORIGIN', ' https://salon.example , , https://admin.example ');
   mocks.pingDb.mockResolvedValue(true);
   mocks.login.mockImplementation((_req, res) => res.status(401).json({ status: 401 }));
-  vi.stubGlobal('fetch', vi.fn(() => { throw new Error('AI must not be called'); }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => {
+      throw new Error('AI must not be called');
+    }),
+  );
 });
 
 afterEach(() => {
@@ -64,7 +69,10 @@ describe('isolated deployment routes', () => {
 
     const invalidType = await request(app)
       .post('/api/analyze')
-      .attach('image', Buffer.from('not an image'), { filename: 'note.txt', contentType: 'text/plain' });
+      .attach('image', Buffer.from('not an image'), {
+        filename: 'note.txt',
+        contentType: 'text/plain',
+      });
     expect(invalidType.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
 
@@ -79,7 +87,10 @@ describe('isolated deployment routes', () => {
     );
     const valid = await request(app)
       .post('/api/analyze')
-      .attach('image', Buffer.from('fake-jpeg'), { filename: 'hair.jpg', contentType: 'image/jpeg' });
+      .attach('image', Buffer.from('fake-jpeg'), {
+        filename: 'hair.jpg',
+        contentType: 'image/jpeg',
+      });
     expect(valid.status).toBe(200);
     expect(valid.body.data.hairType.label).toBe('lurus');
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -123,8 +134,10 @@ describe('isolated deployment routes', () => {
   it('trims CORS origins and does not trust spoofed forwarding headers by default', async () => {
     const app = await createApp();
     expect(app.get('trust proxy')).toBe(false);
-    const res = await request(app).get('/api/test-ip')
-      .set('Origin', 'https://admin.example').set('X-Forwarded-For', '203.0.113.50');
+    const res = await request(app)
+      .get('/api/test-ip')
+      .set('Origin', 'https://admin.example')
+      .set('X-Forwarded-For', '203.0.113.50');
     expect(res.headers['access-control-allow-origin']).toBe('https://admin.example');
     expect(res.body.ip).not.toBe('203.0.113.50');
     const denied = await request(app).get('/api/health').set('Origin', 'https://untrusted.example');
@@ -148,9 +161,21 @@ describe('isolated deployment routes', () => {
     expect((await request(app).post('/api/auth/login').send(credentials)).status).toBe(429);
     expect(mocks.login).toHaveBeenCalledTimes(10);
     for (let i = 0; i < 5; i++) {
-      expect((await request(app).post('/api/auth/register').send({ name: 'Fixture', ...credentials })).status).toBe(201);
+      expect(
+        (
+          await request(app)
+            .post('/api/auth/register')
+            .send({ name: 'Fixture', ...credentials })
+        ).status,
+      ).toBe(201);
     }
-    expect((await request(app).post('/api/auth/register').send({ name: 'Fixture', ...credentials })).status).toBe(429);
+    expect(
+      (
+        await request(app)
+          .post('/api/auth/register')
+          .send({ name: 'Fixture', ...credentials })
+      ).status,
+    ).toBe(429);
     expect(mocks.register).toHaveBeenCalledTimes(5);
     expect((await request(app).post('/api/auth/logout')).status).toBe(204);
     expect((await request(app).get('/api/auth/session')).status).toBe(200);
@@ -161,8 +186,13 @@ describe('isolated deployment routes', () => {
     const app = await createApp();
     mocks.login.mockImplementation((_req, res) => res.status(200).json({ ok: true }));
     for (let i = 0; i < 12; i++) {
-      expect((await request(app).post('/api/auth/login')
-        .send({ email: 'fixture@example.com', password: 'fixture-password' })).status).toBe(200);
+      expect(
+        (
+          await request(app)
+            .post('/api/auth/login')
+            .send({ email: 'fixture@example.com', password: 'fixture-password' })
+        ).status,
+      ).toBe(200);
     }
     for (let i = 0; i < 10; i++) {
       expect((await request(app).post('/api/auth/login').send({})).status).toBe(400);

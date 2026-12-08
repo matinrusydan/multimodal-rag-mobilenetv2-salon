@@ -33,4 +33,3 @@ export async function remove(req: Request, res: Response): Promise<void> {
   await serviceService.remove(Number(req.params.id));
   ok(res, { status: 'deleted' });
 }
-

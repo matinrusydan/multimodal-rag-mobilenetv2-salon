@@ -53,7 +53,9 @@ export function DataTable<T>({
   rowClassName,
   renderRowActions,
 }: DataTableProps<T>) {
-  const totalPages = pagination ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize)) : 1;
+  const totalPages = pagination
+    ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize))
+    : 1;
   const page = pagination?.page ?? 1;
 
   return (
@@ -83,7 +85,10 @@ export function DataTable<T>({
             ))}
             {!loading && rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + (renderRowActions ? 1 : 0)} className="admin-table__empty">
+                <td
+                  colSpan={columns.length + (renderRowActions ? 1 : 0)}
+                  className="admin-table__empty"
+                >
                   {emptyText}
                 </td>
               </tr>

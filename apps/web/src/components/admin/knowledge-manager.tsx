@@ -3,8 +3,8 @@
 import { FileText, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { Button } from '@/components/ui/button';
 import { MarkdownLite } from '@/components/consult/markdown-lite';
+import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Modal } from '@/components/ui/modal';
 
@@ -22,7 +22,11 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
-  const body = (await res.json().catch(() => null)) as { data?: T; detail?: string; title?: string } | null;
+  const body = (await res.json().catch(() => null)) as {
+    data?: T;
+    detail?: string;
+    title?: string;
+  } | null;
   if (!res.ok) throw new Error(body?.detail ?? body?.title ?? 'Terjadi kesalahan.');
   return body?.data as T;
 }
@@ -214,7 +218,9 @@ export function KnowledgeManager() {
               )}
             </>
           ) : (
-            <p className="muted-text">Pilih dokumen di kiri untuk mengedit, atau buat dokumen baru.</p>
+            <p className="muted-text">
+              Pilih dokumen di kiri untuk mengedit, atau buat dokumen baru.
+            </p>
           )}
         </div>
       </div>

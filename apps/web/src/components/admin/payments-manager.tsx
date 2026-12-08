@@ -5,14 +5,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { DataTable } from '@/components/ui/data-table';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Tag } from '@/components/ui/tag';
-import { formatRupiah } from '@/lib/format';
 import type { PaymentItem } from '@/lib/admin-api';
+import { formatRupiah } from '@/lib/format';
 
 const STATUS_TONE: Record<string, 'green' | 'red' | 'blue' | 'slate' | 'cyan'> = {
   paid: 'green',
+  awaiting_verification: 'blue',
   pending: 'slate',
   failed: 'red',
   cancelled: 'red',
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  paid: 'Lunas',
+  awaiting_verification: 'Menunggu Verifikasi',
+  pending: 'Pending QR',
+  failed: 'Ditolak / Gagal',
+  cancelled: 'Batal',
 };
 
 interface PaymentSummary {
@@ -31,6 +40,7 @@ export function PaymentsManager() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -60,7 +70,10 @@ export function PaymentsManager() {
 
       const res = await fetch(`/api/admin/payments?${params.toString()}`, { cache: 'no-store' });
       if (!res.ok) {
-        const b = (await res.json().catch(() => null)) as { detail?: string; title?: string } | null;
+        const b = (await res.json().catch(() => null)) as {
+          detail?: string;
+          title?: string;
+        } | null;
         throw new Error(b?.detail ?? b?.title ?? 'Gagal memuat data pembayaran.');
       }
       const b = (await res.json()) as {
@@ -96,18 +109,26 @@ export function PaymentsManager() {
       {summary ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div className="p-4 rounded-xl border border-rose-100 bg-rose-50/40">
-            <p className="text-xs font-semibold text-rose-700 uppercase tracking-wider mb-1">Total Lunas</p>
+            <p className="text-xs font-semibold text-rose-700 uppercase tracking-wider mb-1">
+              Total Lunas
+            </p>
             <p className="text-xl font-bold text-gray-900">{formatRupiah(summary.totalPaid)}</p>
             <p className="text-xs text-gray-500 mt-1">{summary.countPaid} transaksi berhasil</p>
           </div>
           <div className="p-4 rounded-xl border border-amber-100 bg-amber-50/40">
-            <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">Menunggu Bayar</p>
+            <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">
+              Menunggu Bayar
+            </p>
             <p className="text-xl font-bold text-gray-900">{summary.pendingCount}</p>
             <p className="text-xs text-gray-500 mt-1">transaksi pending</p>
           </div>
           <div className="p-4 rounded-xl border border-gray-100 bg-gray-50">
-            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Total Transaksi</p>
-            <p className="text-xl font-bold text-gray-900">{summary.countPaid + summary.pendingCount}</p>
+            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">
+              Total Transaksi
+            </p>
+            <p className="text-xl font-bold text-gray-900">
+              {summary.countPaid + summary.pendingCount}
+            </p>
             <p className="text-xs text-gray-500 mt-1">keseluruhan rekaman</p>
           </div>
         </div>
@@ -134,9 +155,10 @@ export function PaymentsManager() {
           className="admin-inline-select"
         >
           <option value="all">Semua Status</option>
+          <option value="awaiting_verification">Menunggu Verifikasi</option>
+          <option value="pending">Pending QR</option>
           <option value="paid">Lunas (Paid)</option>
-          <option value="pending">Pending</option>
-          <option value="failed">Gagal / Batal</option>
+          <option value="failed">Gagal / Ditolak</option>
         </select>
       </div>
 
@@ -182,14 +204,18 @@ export function PaymentsManager() {
               render: (r) => (
                 <div>
                   <div className="font-medium text-gray-900">{r.customerName || '-'}</div>
-                  {r.customerEmail ? <div className="text-xs text-gray-500">{r.customerEmail}</div> : null}
+                  {r.customerEmail ? (
+                    <div className="text-xs text-gray-500">{r.customerEmail}</div>
+                  ) : null}
                 </div>
               ),
             },
             {
               key: 'method',
               label: 'Metode',
-              render: (r) => <span className="uppercase text-xs font-semibold">{r.method || '-'}</span>,
+              render: (r) => (
+                <span className="uppercase text-xs font-semibold">{r.method || '-'}</span>
+              ),
             },
             {
               key: 'amount',
@@ -199,7 +225,16 @@ export function PaymentsManager() {
             {
               key: 'status',
               label: 'Status',
-              render: (r) => <Tag tone={STATUS_TONE[r.status] ?? 'slate'}>{r.status}</Tag>,
+              render: (r) => (
+                <div className="space-y-1">
+                  <Tag tone={STATUS_TONE[r.status] ?? 'slate'}>
+                    {STATUS_LABEL[r.status] ?? r.status}
+                  </Tag>
+                  {r.verifiedBy ? (
+                    <div className="text-[11px] text-gray-500">{r.verifiedBy}</div>
+                  ) : null}
+                </div>
+              ),
             },
             {
               key: 'paidAt',
@@ -209,6 +244,62 @@ export function PaymentsManager() {
                   {r.paidAt ? new Date(r.paidAt).toLocaleString('id-ID') : '-'}
                 </span>
               ),
+            },
+            {
+              key: 'actions',
+              label: 'Aksi',
+              render: (r) => {
+                if (r.status !== 'pending' && r.status !== 'awaiting_verification') {
+                  return <span className="text-xs text-gray-400">Selesai</span>;
+                }
+                const isBusy = busyId === r.id;
+                const handleAction = async (action: 'verify' | 'reject') => {
+                  setBusyId(r.id);
+                  setError('');
+                  try {
+                    const res = await fetch(`/api/admin/payments/admin/${r.id}/${action}`, {
+                      method: 'POST',
+                      headers: { 'content-type': 'application/json' },
+                      body:
+                        action === 'reject'
+                          ? JSON.stringify({ reason: 'Ditolak admin dasbor' })
+                          : '{}',
+                    });
+                    if (!res.ok) {
+                      const b = (await res.json().catch(() => null)) as {
+                        detail?: string;
+                        title?: string;
+                      } | null;
+                      throw new Error(b?.detail ?? b?.title ?? 'Gagal memperbarui pembayaran.');
+                    }
+                    await Promise.all([load(), loadSummary()]);
+                  } catch (e) {
+                    setError((e as Error).message);
+                  } finally {
+                    setBusyId(null);
+                  }
+                };
+                return (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleAction('verify')}
+                      className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      Setujui
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleAction('reject')}
+                      className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      Tolak
+                    </button>
+                  </div>
+                );
+              },
             },
           ]}
         />

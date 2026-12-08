@@ -36,4 +36,3 @@ export async function access(req: Request, res: Response): Promise<void> {
 export async function assignMenus(req: Request, res: Response): Promise<void> {
   ok(res, await roleService.assignMenus(Number(req.params.id), req.body.menuIds));
 }
-

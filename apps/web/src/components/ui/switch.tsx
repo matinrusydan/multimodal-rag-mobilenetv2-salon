@@ -9,7 +9,12 @@ type SwitchProps = {
   offLabel?: string;
 };
 
-export function Switch({ checked, onCheckedChange, onLabel = 'Ya', offLabel = 'Tidak' }: SwitchProps) {
+export function Switch({
+  checked,
+  onCheckedChange,
+  onLabel = 'Ya',
+  offLabel = 'Tidak',
+}: SwitchProps) {
   return (
     <div className="admin-switch">
       <SwitchPrimitive.Root

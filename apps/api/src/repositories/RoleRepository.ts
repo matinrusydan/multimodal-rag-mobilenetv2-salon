@@ -39,7 +39,9 @@ export class RoleRepository extends BaseRepository {
 
   async update(
     id: number,
-    input: Partial<Pick<RoleRow, 'name' | 'code' | 'parent_id' | 'type' | 'status' | 'description'>>,
+    input: Partial<
+      Pick<RoleRow, 'name' | 'code' | 'parent_id' | 'type' | 'status' | 'description'>
+    >,
   ): Promise<RoleRow | undefined> {
     await this.db<RoleRow>('roles')
       .where({ id })

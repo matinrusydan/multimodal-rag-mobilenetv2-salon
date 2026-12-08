@@ -13,7 +13,12 @@ type MultiSelectProps = {
   placeholder?: string;
 };
 
-export function MultiSelect({ values, options, onChange, placeholder = 'Pilih...' }: MultiSelectProps) {
+export function MultiSelect({
+  values,
+  options,
+  onChange,
+  placeholder = 'Pilih...',
+}: MultiSelectProps) {
   const [open, setOpen] = useState(false);
 
   const toggle = (value: string) => {
@@ -30,7 +35,11 @@ export function MultiSelect({ values, options, onChange, placeholder = 'Pilih...
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger className="admin-select__trigger" type="button">
-        <span className={selectedLabels.length ? 'admin-multiselect__value' : 'admin-select__placeholder'}>
+        <span
+          className={
+            selectedLabels.length ? 'admin-multiselect__value' : 'admin-select__placeholder'
+          }
+        >
           {selectedLabels.length ? selectedLabels.join(', ') : placeholder}
         </span>
         <ChevronDown size={16} />
@@ -47,7 +56,9 @@ export function MultiSelect({ values, options, onChange, placeholder = 'Pilih...
                   className="admin-multiselect__option"
                   onClick={() => toggle(opt.value)}
                 >
-                  <span className={active ? 'admin-checkbox admin-checkbox--checked' : 'admin-checkbox'}>
+                  <span
+                    className={active ? 'admin-checkbox admin-checkbox--checked' : 'admin-checkbox'}
+                  >
                     {active ? <Check size={12} /> : null}
                   </span>
                   {opt.label}

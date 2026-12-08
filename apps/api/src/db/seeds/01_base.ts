@@ -154,7 +154,12 @@ export async function seed(knex: Knex): Promise<void> {
       .insert(PERMISSIONS.map(([name, resource]) => ({ name, resource })))
       .onConflict('name')
       .ignore();
-    const permissionRows = await trx('permissions').select(['id', 'name']).whereIn('name', PERMISSIONS.map(([name]) => name));
+    const permissionRows = await trx('permissions')
+      .select(['id', 'name'])
+      .whereIn(
+        'name',
+        PERMISSIONS.map(([name]) => name),
+      );
     const permissionIdByName = new Map(permissionRows.map((p) => [p.name, p.id]));
 
     // roles (idempotent: skip existing code)
@@ -167,7 +172,9 @@ export async function seed(knex: Knex): Promise<void> {
       ])
       .onConflict('code')
       .ignore();
-    const roleRows = await trx('roles').select(['id', 'code']).whereIn('code', ['SUPER_ADMIN', 'ADMIN', 'STAFF', 'CUSTOMER']);
+    const roleRows = await trx('roles')
+      .select(['id', 'code'])
+      .whereIn('code', ['SUPER_ADMIN', 'ADMIN', 'STAFF', 'CUSTOMER']);
     const roleIdByCode = new Map(roleRows.map((r) => [r.code, r.id]));
 
     // role_permissions (SUPER_ADMIN: semua via wildcard, cukup isi role_permissions dengan semua)
@@ -185,11 +192,19 @@ export async function seed(knex: Knex): Promise<void> {
       if (superAdminId) rolePermissions.push({ role_id: superAdminId, permission_id: pid });
     }
     if (rolePermissions.length > 0) {
-      await trx('role_permissions').insert(rolePermissions).onConflict(['role_id', 'permission_id']).ignore();
+      await trx('role_permissions')
+        .insert(rolePermissions)
+        .onConflict(['role_id', 'permission_id'])
+        .ignore();
     }
 
     // routes + role_routes
-    const existingRoutePaths = await trx('routes').select(['id', 'path']).whereIn('path', ADMIN_ROUTES.map((r) => r.path));
+    const existingRoutePaths = await trx('routes')
+      .select(['id', 'path'])
+      .whereIn(
+        'path',
+        ADMIN_ROUTES.map((r) => r.path),
+      );
     const routeIdByPath = new Map(existingRoutePaths.map((r) => [r.path, r.id]));
     const newRoutePaths = ADMIN_ROUTES.filter((r) => !routeIdByPath.has(r.path));
     if (newRoutePaths.length > 0) {
@@ -209,7 +224,12 @@ export async function seed(knex: Knex): Promise<void> {
     }
 
     // menus + role_menus
-    const existingMenuPaths = await trx('menus').select(['id', 'path']).whereIn('path', MENUS.map((m) => m.path));
+    const existingMenuPaths = await trx('menus')
+      .select(['id', 'path'])
+      .whereIn(
+        'path',
+        MENUS.map((m) => m.path),
+      );
     const menuIdByPath = new Map(existingMenuPaths.map((m) => [m.path, m.id]));
     const newMenus = MENUS.filter((m) => !menuIdByPath.has(m.path));
     if (newMenus.length > 0) {
@@ -257,7 +277,9 @@ export async function seed(knex: Knex): Promise<void> {
       .onConflict('email')
       .ignore()
       .returning(['id', 'email']);
-    const seededUsers = await trx('users').select(['id', 'email']).whereIn('email', ['admin@rag-salon.id', 'staff@rag-salon.id', 'customer@rag-salon.id']);
+    const seededUsers = await trx('users')
+      .select(['id', 'email'])
+      .whereIn('email', ['admin@rag-salon.id', 'staff@rag-salon.id', 'customer@rag-salon.id']);
     const userIdByEmail = new Map(seededUsers.map((u) => [u.email, u.id]));
     const userRoleRows = [
       { user_id: userIdByEmail.get('admin@rag-salon.id'), role_id: superAdminId },

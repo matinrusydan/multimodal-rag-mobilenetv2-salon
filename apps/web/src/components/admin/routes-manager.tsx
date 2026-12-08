@@ -10,7 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import { MultiSelect } from '@/components/ui/multiselect';
 import { Select } from '@/components/ui/select';
 import { Tag } from '@/components/ui/tag';
-import { adminApi, type RoleItem, type RouteItem } from '@/lib/admin-api';
+import { type RoleItem, type RouteItem, adminApi } from '@/lib/admin-api';
 
 interface FormState {
   name: string;
@@ -192,7 +192,12 @@ export function RoutesManager() {
         ]}
         renderRowActions={(r) => (
           <div className="admin-table__actions">
-            <button type="button" className="admin-icon-btn" onClick={() => openEdit(r)} aria-label="Edit">
+            <button
+              type="button"
+              className="admin-icon-btn"
+              onClick={() => openEdit(r)}
+              aria-label="Edit"
+            >
               <Pencil size={14} />
             </button>
             <button

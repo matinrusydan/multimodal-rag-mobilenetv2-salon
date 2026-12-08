@@ -18,12 +18,16 @@ export async function health(_req: Request, res: Response): Promise<void> {
 /** Readiness checks only the required database, never paid AI calls. */
 export async function ready(_req: Request, res: Response): Promise<void> {
   res.setHeader('Cache-Control', 'no-store');
-  if (!await pingDb()) {
+  if (!(await pingDb())) {
     logger.warn('Readiness check: database down');
-    sendProblem(res, {
-      title: 'Layanan belum siap',
-      detail: 'Koneksi database belum tersedia. Silakan coba lagi.',
-    }, 503);
+    sendProblem(
+      res,
+      {
+        title: 'Layanan belum siap',
+        detail: 'Koneksi database belum tersedia. Silakan coba lagi.',
+      },
+      503,
+    );
     return;
   }
   ok(res, {

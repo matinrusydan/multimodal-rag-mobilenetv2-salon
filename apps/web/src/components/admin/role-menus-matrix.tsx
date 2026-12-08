@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Tag } from '@/components/ui/tag';
-import { adminApi, type MenuItem, type RoleItem } from '@/lib/admin-api';
+import { type MenuItem, type RoleItem, adminApi } from '@/lib/admin-api';
 
 const ROLE_TONES = ['blue', 'cyan', 'green', 'magenta', 'slate'] as const;
 

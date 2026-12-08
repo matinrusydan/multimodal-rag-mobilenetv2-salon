@@ -8,7 +8,7 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { Tag } from '@/components/ui/tag';
-import { adminApi, type PermissionItem, type RoleItem } from '@/lib/admin-api';
+import { type PermissionItem, type RoleItem, adminApi } from '@/lib/admin-api';
 
 export function PermissionsManager() {
   const [roles, setRoles] = useState<RoleItem[]>([]);
@@ -47,22 +47,19 @@ export function PermissionsManager() {
     void load();
   }, [load]);
 
-  const loadRoleAccess = useCallback(
-    async (roleId: string) => {
-      if (!roleId) {
-        setSelectedPerms([]);
-        return;
-      }
-      try {
-        const res = await fetch(`/api/admin/roles/${roleId}/access`, { cache: 'no-store' });
-        const body = (await res.json()) as { data?: { permissionIds: number[] } };
-        setSelectedPerms(body.data?.permissionIds ?? []);
-      } catch {
-        setSelectedPerms([]);
-      }
-    },
-    [],
-  );
+  const loadRoleAccess = useCallback(async (roleId: string) => {
+    if (!roleId) {
+      setSelectedPerms([]);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/roles/${roleId}/access`, { cache: 'no-store' });
+      const body = (await res.json()) as { data?: { permissionIds: number[] } };
+      setSelectedPerms(body.data?.permissionIds ?? []);
+    } catch {
+      setSelectedPerms([]);
+    }
+  }, []);
 
   useEffect(() => {
     void loadRoleAccess(selectedRoleId);

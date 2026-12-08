@@ -34,5 +34,9 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": ["@biomejs/biome", "argon2", "esbuild", "onnxruntime-node", "sharp"]
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.16",
+    "@neon/env": "^2.1.19"
   }
 }

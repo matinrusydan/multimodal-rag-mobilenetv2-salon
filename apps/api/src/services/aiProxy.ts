@@ -26,7 +26,10 @@ export async function requestAi(
       // Do not consume or log error bodies: they may contain secrets or internal tracebacks.
       await res.body?.cancel().catch(() => undefined);
       const publicStatus = status === 504 ? 504 : status >= 500 ? 502 : status;
-      throw new HttpError(publicStatus, 'Layanan AI gagal memproses permintaan. Silakan coba lagi.');
+      throw new HttpError(
+        publicStatus,
+        'Layanan AI gagal memproses permintaan. Silakan coba lagi.',
+      );
     }
 
     outcome = 'invalid-response';
@@ -42,8 +45,9 @@ export async function requestAi(
     }
     return json.data;
   } catch (error) {
-    const timedOut = signal.aborted
-      || (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name));
+    const timedOut =
+      signal.aborted ||
+      (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name));
     logger.warn(
       { status, elapsed: Date.now() - started, outcome: timedOut ? 'timeout' : outcome },
       'AI proxy request failed',

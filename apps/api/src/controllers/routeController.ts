@@ -28,4 +28,3 @@ export async function remove(req: Request, res: Response): Promise<void> {
 export async function assignRoles(req: Request, res: Response): Promise<void> {
   ok(res, await routeService.assignRoles(Number(req.params.id), req.body.roleIds));
 }
-

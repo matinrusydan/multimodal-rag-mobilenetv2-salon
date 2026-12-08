@@ -54,7 +54,14 @@ export class ServiceRepository extends BaseRepository {
     input: Partial<
       Pick<
         ServiceRow,
-        'name' | 'slug' | 'price' | 'duration_min' | 'description' | 'category' | 'image' | 'is_active'
+        | 'name'
+        | 'slug'
+        | 'price'
+        | 'duration_min'
+        | 'description'
+        | 'category'
+        | 'image'
+        | 'is_active'
       >
     >,
   ): Promise<ServiceRow | undefined> {
@@ -70,7 +77,13 @@ export class ServiceRepository extends BaseRepository {
 
   /** Ringkasan per-kategori: jumlah, harga min/max, rata-rata durasi. */
   async categorySummary(): Promise<
-    Array<{ category: string | null; count: number; min_price: number; max_price: number; avg_duration: number }>
+    Array<{
+      category: string | null;
+      count: number;
+      min_price: number;
+      max_price: number;
+      avg_duration: number;
+    }>
   > {
     const rows = (await this.db('services')
       .where({ is_active: true })
@@ -96,7 +109,12 @@ export class ServiceRepository extends BaseRepository {
   }
 
   /** Statistik publik: total layanan (aktif & nonaktif), harga min/max. */
-  async publicStats(): Promise<{ total: number; active: number; min_price: number; max_price: number }> {
+  async publicStats(): Promise<{
+    total: number;
+    active: number;
+    min_price: number;
+    max_price: number;
+  }> {
     const all = await this.db<ServiceRow>('services');
     const active = all.filter((s) => s.is_active);
     const prices = active.map((s) => s.price);

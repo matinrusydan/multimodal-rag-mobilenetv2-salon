@@ -1,10 +1,12 @@
 'use client';
 
 import { type Service, getFeaturedServices } from '@/data/services';
+import { resolveServiceIcon } from '@/lib/service-icons';
 import { type MotionValue, motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDown, Clock } from 'lucide-react';
-import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+const STACK_COLORS = ['#E8B4B8', '#A3B899', '#C9B3A8', '#B3A8C9'];
 
 interface StackedCardProps {
   service: Service;
@@ -79,13 +81,12 @@ function StackedCard({
       {/* Center Image Container */}
       <div className="z-10 flex-1 flex justify-center items-center my-1">
         <div className="relative w-16 h-16 sm:w-20 sm:h-20 bg-white/15 backdrop-blur-sm rounded-[1.25rem] p-2 flex justify-center items-center shadow-inner">
-          <Image
-            src={service.image}
+          <img
+            src={resolveServiceIcon(service.image)}
             alt={service.name}
             width={64}
             height={64}
             className="object-contain max-w-[85%] max-h-[85%] drop-shadow-[0_4px_8px_rgba(0,0,0,0.06)]"
-            priority
           />
         </div>
       </div>
@@ -108,9 +109,19 @@ function StackedCard({
   );
 }
 
-export function StackedServicesScroll() {
+export function StackedServicesScroll({ services }: { services?: Service[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const featuredServices = getFeaturedServices();
+  const featuredServices = useMemo(() => {
+    const source = services && services.length > 0 ? services : getFeaturedServices();
+    const prioritized = [
+      ...source.filter((s) => s.isFeatured),
+      ...source.filter((s) => !s.isFeatured),
+    ];
+    return prioritized.slice(0, 4).map((item, idx) => ({
+      ...item,
+      color: item.color || STACK_COLORS[idx % STACK_COLORS.length],
+    }));
+  }, [services]);
 
   // Track scroll position of the tall container
   const { scrollYProgress } = useScroll({

@@ -5,6 +5,7 @@ Guard: token internal (X-Internal-Token). Hanya file .md di folder knowledge.
 
 from __future__ import annotations
 
+import asyncio
 import re
 from pathlib import Path
 
@@ -24,18 +25,24 @@ def _check_token(token: str | None) -> None:
         raise HTTPException(status_code=401, detail="Token internal tidak valid")
 
 
+def _bm25_maintenance_enabled() -> bool:
+    return settings.rag_retrieval_provider in {"bm25", "bm25_source_balanced"}
+
+
 def _require_legacy_maintenance() -> None:
     if not settings.legacy_maintenance_enabled:
         raise HTTPException(
             status_code=503,
-            detail='Fitur belum tersedia pada profil RAG ini. Perubahan dokumen tidak '
-                   'memperbarui korpus runtime tervalidasi secara otomatis.',
+            detail="Fitur belum tersedia pada profil RAG ini. Perubahan dokumen tidak "
+            "memperbarui korpus runtime tervalidasi secara otomatis.",
         )
 
 
 def _safe_path(name: str) -> Path:
     if not _SAFE_NAME.match(name):
-        raise HTTPException(status_code=400, detail="Nama file tidak valid (harus *.md)")
+        raise HTTPException(
+            status_code=400, detail="Nama file tidak valid (harus *.md)"
+        )
     p = (KNOWLEDGE_DIR / name).resolve()
     if KNOWLEDGE_DIR.resolve() not in p.parents and p.parent != KNOWLEDGE_DIR.resolve():
         raise HTTPException(status_code=400, detail="Path tidak diizinkan")
@@ -56,7 +63,9 @@ async def list_knowledge(x_internal_token: str | None = Header(default=None)) ->
 
 
 @router.get("/knowledge/{name}")
-async def get_knowledge(name: str, x_internal_token: str | None = Header(default=None)) -> dict:
+async def get_knowledge(
+    name: str, x_internal_token: str | None = Header(default=None)
+) -> dict:
     _check_token(x_internal_token)
     p = _safe_path(name)
     if not p.exists():
@@ -78,17 +87,33 @@ async def put_knowledge(
 
 
 @router.delete("/knowledge/{name}")
-async def delete_knowledge(name: str, x_internal_token: str | None = Header(default=None)) -> dict:
+async def delete_knowledge(
+    name: str, x_internal_token: str | None = Header(default=None)
+) -> dict:
     _check_token(x_internal_token)
     p = _safe_path(name)
     if p.exists():
         p.unlink()
+        if _bm25_maintenance_enabled():
+            from app.rag.bm25_knowledge import INDEX_FILENAME, reindex_bm25_knowledge
+
+            if (KNOWLEDGE_DIR / INDEX_FILENAME).is_file():
+                reindex_bm25_knowledge(KNOWLEDGE_DIR)
     return {"data": {"name": name, "deleted": True}}
 
 
 @router.post("/rag/reingest")
 async def reingest(x_internal_token: str | None = Header(default=None)) -> dict:
     _check_token(x_internal_token)
+    if _bm25_maintenance_enabled():
+        from app.rag.bm25_knowledge import reindex_bm25_knowledge
+
+        summaries = reindex_bm25_knowledge(KNOWLEDGE_DIR)
+        chunks = sum(int(s.get("inserted", 0)) for s in summaries)
+        return {
+            "data": {"files": len(summaries), "chunks": chunks, "summaries": summaries}
+        }
+
     _require_legacy_maintenance()
     from app.rag.ingest import plan_ingest
 
@@ -102,9 +127,35 @@ class CrawlRequest(BaseModel):
 
 
 @router.post("/crawl")
-async def crawl(req: CrawlRequest, x_internal_token: str | None = Header(default=None)) -> dict:
+async def crawl(
+    req: CrawlRequest, x_internal_token: str | None = Header(default=None)
+) -> dict:
     """Jalankan crawl tips dari target URL (default dari setting DB)."""
     _check_token(x_internal_token)
+    if _bm25_maintenance_enabled():
+        from app.crawler.http_crawl import crawl_urls
+        from app.rag.bm25_knowledge import reindex_bm25_knowledge
+        from app.settings_loader import crawl_targets
+
+        targets = [t.strip() for t in req.targets if t.strip()]
+        if not targets:
+            targets = await asyncio.to_thread(crawl_targets)
+
+        report = await crawl_urls(targets=targets, output_dir=KNOWLEDGE_DIR)
+        ingested = 0
+        if req.reingest:
+            plan = reindex_bm25_knowledge(KNOWLEDGE_DIR)
+            ingested = sum(int(s.get("inserted", 0)) for s in plan)
+
+        return {
+            "data": {
+                "crawled": len(report["crawled"]),
+                "ingested": ingested,
+                "files": [s["file"] for s in report["crawled"]],
+                "skipped": report["skipped"],
+            }
+        }
+
     _require_legacy_maintenance()
     from app.crawler.crawl_tips import crawl_tips
 

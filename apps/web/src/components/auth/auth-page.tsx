@@ -10,8 +10,7 @@ import { AuthForm, type AuthMode } from '@/components/auth/auth-form';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useAuth } from '@/lib/use-auth';
 
-const IMAGE_SRC =
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%20Register%20%26%20Login.png-39LkbTrMTCBx60lPiN4zkPodueYnEw.jpeg';
+const IMAGE_SRC = '/images/auth/auth-illustration.jpg';
 
 const MORPH_TRANSITION = { type: 'spring' as const, stiffness: 200, damping: 26, mass: 0.7 };
 
@@ -62,6 +61,8 @@ export function AuthPage() {
                   <img
                     src={IMAGE_SRC}
                     alt="Beauty workspace illustration"
+                    loading="eager"
+                    decoding="sync"
                     className="auth-figma-visual-image"
                   />
                 </motion.div>
@@ -90,6 +91,8 @@ export function AuthPage() {
                   <img
                     src={IMAGE_SRC}
                     alt="Beauty workspace illustration"
+                    loading="eager"
+                    decoding="sync"
                     className="auth-figma-visual-image"
                   />
                 </motion.div>

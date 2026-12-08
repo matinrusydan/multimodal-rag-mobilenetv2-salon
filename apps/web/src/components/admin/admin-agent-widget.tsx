@@ -109,7 +109,9 @@ export function AdminAgentWidget() {
                 key={m.id}
                 className={cn(
                   'admin-agent__bubble',
-                  m.role === 'user' ? 'admin-agent__bubble--user' : 'admin-agent__bubble--assistant',
+                  m.role === 'user'
+                    ? 'admin-agent__bubble--user'
+                    : 'admin-agent__bubble--assistant',
                 )}
               >
                 <MarkdownLite content={m.content} />

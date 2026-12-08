@@ -65,10 +65,17 @@ describe('GET /api/payments/admin/:id', () => {
 describe('Menu pemisahan /admin/payments dan /payment', () => {
   it('admin menerima menu /admin/payments di bawah grup Transaksi', async () => {
     const adminToken = await loginToken('admin@rag-salon.id');
-    const res = await request(app).get('/api/menus/me').set('Authorization', `Bearer ${adminToken}`);
+    const res = await request(app)
+      .get('/api/menus/me')
+      .set('Authorization', `Bearer ${adminToken}`);
 
     expect(res.status).toBe(200);
-    const menus = res.body.data as Array<{ id: number; name: string; path: string; parentId: number | null }>;
+    const menus = res.body.data as Array<{
+      id: number;
+      name: string;
+      path: string;
+      parentId: number | null;
+    }>;
     const adminPayment = menus.find((m) => m.path === '/admin/payments');
     expect(adminPayment).toBeDefined();
     expect(adminPayment?.name).toBe('Pembayaran');
@@ -80,10 +87,17 @@ describe('Menu pemisahan /admin/payments dan /payment', () => {
 
   it('customer menerima /payment (tanpa parent Transaksi) dan tidak menerima /admin/payments', async () => {
     const customerToken = await loginToken('customer@rag-salon.id');
-    const res = await request(app).get('/api/menus/me').set('Authorization', `Bearer ${customerToken}`);
+    const res = await request(app)
+      .get('/api/menus/me')
+      .set('Authorization', `Bearer ${customerToken}`);
 
     expect(res.status).toBe(200);
-    const menus = res.body.data as Array<{ id: number; name: string; path: string; parentId: number | null }>;
+    const menus = res.body.data as Array<{
+      id: number;
+      name: string;
+      path: string;
+      parentId: number | null;
+    }>;
     const customerPayment = menus.find((m) => m.path === '/payment');
     expect(customerPayment).toBeDefined();
     expect(customerPayment?.parentId).toBeNull();
@@ -92,4 +106,3 @@ describe('Menu pemisahan /admin/payments dan /payment', () => {
     expect(adminPayment).toBeUndefined();
   });
 });
-

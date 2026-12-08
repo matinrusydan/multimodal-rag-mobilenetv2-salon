@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { postingLimiter } from '../config/rateLimit';
 import { agent } from '../controllers/agentController';
+import { validate } from '../middleware/requestValidator';
 import { requireAuth } from '../middleware/requireAuth';
 import { securityEnforce } from '../middleware/securityEnforce';
-import { validate } from '../middleware/requestValidator';
 import { agentChatSchema } from '../schemas/agent.schema';
 
 const router = Router();

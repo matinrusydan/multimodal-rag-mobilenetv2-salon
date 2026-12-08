@@ -6,8 +6,8 @@ import {
   publicSettings,
   update,
 } from '../controllers/settingsController';
-import { requireAuth } from '../middleware/requireAuth';
 import { internalAuth } from '../middleware/internalAuth';
+import { requireAuth } from '../middleware/requireAuth';
 import { securityEnforce } from '../middleware/securityEnforce';
 
 const router = Router();

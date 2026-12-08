@@ -96,7 +96,11 @@ export async function seed(knex: Knex): Promise<void> {
     };
     collectGroupNames(MENUS);
 
-    async function upsertNode(node: MenuNode, parentId: number | null, sortOrder: number): Promise<number> {
+    async function upsertNode(
+      node: MenuNode,
+      parentId: number | null,
+      sortOrder: number,
+    ): Promise<number> {
       const isGroup = node.path === '#' || (node.children && node.children.length > 0);
       let row: Record<string, unknown> | undefined;
       if (isGroup) {
@@ -155,7 +159,14 @@ export async function seed(knex: Knex): Promise<void> {
 
     // Non-aktifkan grup lama yang tidak lagi dikelola (path '#'): mis. sisa
     // "Menu Admin", "Akses & Keamanan" versi lama, atau grup duplikat.
-    const managedNames = ['Dashboard', 'Manajemen Salon', 'Transaksi', 'Konten & Info', 'Akses & Keamanan', 'Manajemen Menu'];
+    const managedNames = [
+      'Dashboard',
+      'Manajemen Salon',
+      'Transaksi',
+      'Konten & Info',
+      'Akses & Keamanan',
+      'Manajemen Menu',
+    ];
     await trx('menus')
       .where({ path: '#' })
       .whereNotIn('name', managedNames)

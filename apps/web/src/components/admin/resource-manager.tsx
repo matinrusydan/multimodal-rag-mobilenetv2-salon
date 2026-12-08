@@ -3,9 +3,9 @@
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { getResourceSpec } from '@/components/admin/specs';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { getResourceSpec } from '@/components/admin/specs';
 
 export type FieldType =
   | 'text'
@@ -87,9 +87,7 @@ export function ResourceManager({ resource }: { resource: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<Record<string, unknown>>(
-    spec ? makeInitialForm(spec) : {},
-  );
+  const [form, setForm] = useState<Record<string, unknown>>(spec ? makeInitialForm(spec) : {});
   const [saving, setSaving] = useState(false);
   const [optionMaps, setOptionMaps] = useState<Record<string, { value: string; label: string }[]>>(
     {},

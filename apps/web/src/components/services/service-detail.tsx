@@ -1,5 +1,4 @@
 import { ChevronRight, Sparkles } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PriceDisplay } from '@/components/ui/price-display';
 import type { Service } from '@/data/services';
+import { resolveServiceIcon } from '@/lib/service-icons';
 
 type ServiceDetailProps = {
   service?: Service;
@@ -19,7 +19,7 @@ export function ServiceDetail({ service }: ServiceDetailProps) {
         <EmptyState
           icon={<Sparkles size={26} />}
           title="Layanan ini tidak tersedia."
-          description="Layanan yang kamu cari tidak ada di katalog mock data TIEN SALON."
+          description="Layanan yang kamu cari tidak ditemukan di katalog layanan TIEN SALON."
           actionHref="/services"
           actionLabel="Kembali ke Katalog Layanan"
         />
@@ -38,12 +38,12 @@ export function ServiceDetail({ service }: ServiceDetailProps) {
       </nav>
       <div className="service-detail__grid">
         <div className="service-detail__image">
-          <Image
-            src={service.image}
+          <img
+            src={resolveServiceIcon(service.image)}
             alt={`Layanan ${service.name}`}
-            width={720}
-            height={520}
-            priority
+            width={220}
+            height={220}
+            className="object-contain"
           />
         </div>
         <div className="service-detail__content">

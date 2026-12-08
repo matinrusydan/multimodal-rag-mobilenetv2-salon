@@ -7,11 +7,16 @@ export function formatRupiah(value: number): string {
 }
 
 export function formatDate(value: string): string {
+  const parsed = value.includes('T') ? new Date(value) : new Date(`${value}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
   return new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(`${value}T00:00:00`));
+  }).format(parsed);
 }
 
 export function getTomorrowInputValue(): string {

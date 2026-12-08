@@ -23,7 +23,9 @@ export function Select({
   return (
     <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger className="admin-select__trigger" aria-label={placeholder}>
-        <SelectPrimitive.Value placeholder={<span className="admin-select__placeholder">{placeholder}</span>} />
+        <SelectPrimitive.Value
+          placeholder={<span className="admin-select__placeholder">{placeholder}</span>}
+        />
         <SelectPrimitive.Icon>
           <ChevronDown size={16} />
         </SelectPrimitive.Icon>
@@ -32,7 +34,11 @@ export function Select({
         <SelectPrimitive.Content className="admin-select__content" position="popper" sideOffset={4}>
           <SelectPrimitive.Viewport className="admin-select__viewport">
             {options.map((opt) => (
-              <SelectPrimitive.Item key={opt.value} value={opt.value} className="admin-select__item">
+              <SelectPrimitive.Item
+                key={opt.value}
+                value={opt.value}
+                className="admin-select__item"
+              >
                 <SelectPrimitive.ItemIndicator className="admin-select__indicator">
                   <Check size={14} />
                 </SelectPrimitive.ItemIndicator>

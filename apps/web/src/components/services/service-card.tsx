@@ -1,9 +1,8 @@
-import Image from 'next/image';
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PriceDisplay } from '@/components/ui/price-display';
 import type { Service } from '@/data/services';
+import { resolveServiceIcon } from '@/lib/service-icons';
 import { cn } from '@/lib/utils';
 
 type ServiceCardProps = {
@@ -16,8 +15,8 @@ export function ServiceCard({ service, className }: ServiceCardProps) {
     <article className={cn('service-card', className)}>
       <div className="service-card__media">
         {service.isFeatured ? <Badge className="service-card__badge">Unggulan</Badge> : null}
-        <Image
-          src={service.image}
+        <img
+          src={resolveServiceIcon(service.image)}
           alt={`Layanan ${service.name}`}
           width={160}
           height={160}

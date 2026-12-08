@@ -82,7 +82,10 @@ export function SettingsManager() {
         body: JSON.stringify({ entries }),
       });
       if (!res.ok) {
-        const b = (await res.json().catch(() => null)) as { detail?: string; title?: string } | null;
+        const b = (await res.json().catch(() => null)) as {
+          detail?: string;
+          title?: string;
+        } | null;
         throw new Error(b?.detail ?? b?.title ?? 'Gagal menyimpan.');
       }
       setGeminiInput('');
@@ -119,7 +122,9 @@ export function SettingsManager() {
         title?: string;
       } | null;
       if (!res.ok) throw new Error(b?.detail ?? b?.title ?? 'Crawl gagal.');
-      setNote(`Crawl selesai: ${b?.data?.crawled ?? 0} halaman, ${b?.data?.ingested ?? 0} chunk di-index.`);
+      setNote(
+        `Crawl selesai: ${b?.data?.crawled ?? 0} halaman, ${b?.data?.ingested ?? 0} chunk di-index.`,
+      );
       setTimeout(() => setNote(''), 4000);
     } catch (e) {
       setError((e as Error).message);
@@ -147,7 +152,11 @@ export function SettingsManager() {
       <div className="admin-form">
         <label className="admin-form__field">
           <span>Nama Salon</span>
-          <input type="text" value={site.name} onChange={(e) => setSite({ ...site, name: e.target.value })} />
+          <input
+            type="text"
+            value={site.name}
+            onChange={(e) => setSite({ ...site, name: e.target.value })}
+          />
         </label>
         <label className="admin-form__field">
           <span>Tagline</span>
@@ -159,11 +168,19 @@ export function SettingsManager() {
         </label>
         <label className="admin-form__field">
           <span>Telepon</span>
-          <input type="text" value={site.phone} onChange={(e) => setSite({ ...site, phone: e.target.value })} />
+          <input
+            type="text"
+            value={site.phone}
+            onChange={(e) => setSite({ ...site, phone: e.target.value })}
+          />
         </label>
         <label className="admin-form__field">
           <span>Email</span>
-          <input type="email" value={site.email} onChange={(e) => setSite({ ...site, email: e.target.value })} />
+          <input
+            type="email"
+            value={site.email}
+            onChange={(e) => setSite({ ...site, email: e.target.value })}
+          />
         </label>
         <label className="admin-form__field admin-form__field--full">
           <span>Alamat</span>
@@ -242,7 +259,13 @@ export function SettingsManager() {
       <div className="admin-form">
         <label className="admin-form__field admin-form__field--full">
           <span>
-            API Key (saat ini: {geminiMasked ? <Tag tone="green">{geminiMasked}</Tag> : <Tag tone="red">belum diset</Tag>})
+            API Key (saat ini:{' '}
+            {geminiMasked ? (
+              <Tag tone="green">{geminiMasked}</Tag>
+            ) : (
+              <Tag tone="red">belum diset</Tag>
+            )}
+            )
           </span>
           <input
             type="password"
@@ -253,7 +276,8 @@ export function SettingsManager() {
         </label>
       </div>
       <p className="muted-text">
-        Key disimpan di database. Brain engine (apps/ai) membacanya otomatis untuk embedding &amp; LLM.
+        Key disimpan di database. Brain engine (apps/ai) membacanya otomatis untuk embedding &amp;
+        LLM.
       </p>
     </section>
   );

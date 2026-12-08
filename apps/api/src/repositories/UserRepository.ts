@@ -57,7 +57,14 @@ export class UserRepository extends BaseRepository {
     input: Partial<
       Pick<
         UserRow,
-        'name' | 'username' | 'email' | 'type' | 'status' | 'password_hash' | 'valid_from' | 'valid_to'
+        | 'name'
+        | 'username'
+        | 'email'
+        | 'type'
+        | 'status'
+        | 'password_hash'
+        | 'valid_from'
+        | 'valid_to'
       >
     >,
   ): Promise<UserRow | undefined> {

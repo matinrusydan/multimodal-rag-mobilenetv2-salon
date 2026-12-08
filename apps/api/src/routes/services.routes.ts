@@ -26,7 +26,13 @@ router.get('/summary', summary);
 
 // Admin (RBAC)
 router.get('/admin/all', requireAuth, securityEnforce('services.read'), listAdmin);
-router.post('/', requireAuth, securityEnforce('services.write'), validate(createServiceSchema), create);
+router.post(
+  '/',
+  requireAuth,
+  securityEnforce('services.write'),
+  validate(createServiceSchema),
+  create,
+);
 router.put(
   '/id/:id',
   requireAuth,

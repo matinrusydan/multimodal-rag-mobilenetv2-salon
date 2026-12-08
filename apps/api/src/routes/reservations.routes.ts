@@ -7,9 +7,9 @@ import {
   stats,
   updateStatus,
 } from '../controllers/reservationController';
+import { requireAuthOrInternal } from '../middleware/internalAuth';
 import { validate } from '../middleware/requestValidator';
 import { requireAuth } from '../middleware/requireAuth';
-import { requireAuthOrInternal } from '../middleware/internalAuth';
 import { securityEnforce } from '../middleware/securityEnforce';
 import { createReservationSchema, reservationCodeSchema } from '../schemas/reservation.schema';
 

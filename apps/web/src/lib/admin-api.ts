@@ -84,6 +84,13 @@ export interface PaymentItem {
   method: string;
   status: string;
   amount: number;
+  baseAmount?: number;
+  uniqueCode?: number;
+  qrisNmid?: string | null;
+  qrisMerchantName?: string | null;
+  confirmedByCustomerAt?: string | null;
+  verifiedBy?: string | null;
+  rejectionReason?: string | null;
   paidAt: string | null;
   createdAt: string;
 }

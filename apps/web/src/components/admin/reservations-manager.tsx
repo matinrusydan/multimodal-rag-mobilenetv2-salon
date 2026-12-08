@@ -5,8 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { DataTable } from '@/components/ui/data-table';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Tag } from '@/components/ui/tag';
+import { type ReservationItem, adminApi } from '@/lib/admin-api';
 import { formatRupiah } from '@/lib/format';
-import { adminApi, type ReservationItem } from '@/lib/admin-api';
 
 const STATUS_OPTIONS = ['pending', 'confirmed', 'completed', 'cancelled'];
 
@@ -53,7 +53,10 @@ export function ReservationsManager() {
         body: JSON.stringify({ status }),
       });
       if (!res.ok) {
-        const b = (await res.json().catch(() => null)) as { detail?: string; title?: string } | null;
+        const b = (await res.json().catch(() => null)) as {
+          detail?: string;
+          title?: string;
+        } | null;
         throw new Error(b?.detail ?? b?.title ?? 'Gagal mengubah status.');
       }
       await load();

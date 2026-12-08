@@ -1,5 +1,6 @@
 'use client';
 
+import { SERVICE_FIELD_LIMITS } from '@rag-salon/shared-types';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -8,10 +9,12 @@ import { DataTable } from '@/components/ui/data-table';
 import { InputNumber } from '@/components/ui/input-number';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Modal } from '@/components/ui/modal';
+import { ServiceIconPicker } from '@/components/ui/service-icon-picker';
 import { Switch } from '@/components/ui/switch';
 import { Tag } from '@/components/ui/tag';
+import { type ServiceItem, adminApi } from '@/lib/admin-api';
 import { formatRupiah } from '@/lib/format';
-import { adminApi, type ServiceItem } from '@/lib/admin-api';
+import { DEFAULT_SERVICE_ICON_PATH, resolveServiceIcon } from '@/lib/service-icons';
 
 interface FormState {
   name: string;
@@ -31,7 +34,7 @@ const EMPTY: FormState = {
   price: 0,
   durationMin: 60,
   description: '',
-  image: '',
+  image: DEFAULT_SERVICE_ICON_PATH,
   isActive: true,
 };
 
@@ -43,10 +46,19 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+  const body = (await res.json().catch(() => null)) as {
+    detail?: string;
+    title?: string;
+  } | null;
+  return body?.detail ?? body?.title ?? fallback;
+}
+
 export function ServicesManager() {
   const [rows, setRows] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -74,12 +86,14 @@ export function ServicesManager() {
 
   const openCreate = () => {
     setEditingId(null);
+    setFormError('');
     setForm(EMPTY);
     setOpen(true);
   };
 
   const openEdit = (s: ServiceItem) => {
     setEditingId(s.id);
+    setFormError('');
     setForm({
       name: s.name,
       slug: s.slug,
@@ -87,39 +101,64 @@ export function ServicesManager() {
       price: s.price,
       durationMin: s.durationMin,
       description: s.description ?? '',
-      image: s.image ?? '',
+      image: resolveServiceIcon(s.image),
       isActive: s.isActive,
     });
     setOpen(true);
   };
 
   const handleSave = async () => {
+    const trimmedName = form.name.trim();
+    const trimmedCategory = form.category.trim();
+    const trimmedDescription = form.description.trim();
+
+    if (trimmedName.length < 3) {
+      setFormError('Nama layanan minimal 3 karakter.');
+      return;
+    }
+    if (trimmedName.length > SERVICE_FIELD_LIMITS.nameMax) {
+      setFormError(`Nama layanan maksimal ${SERVICE_FIELD_LIMITS.nameMax} karakter.`);
+      return;
+    }
+    if (trimmedCategory.length > SERVICE_FIELD_LIMITS.categoryMax) {
+      setFormError(`Kategori maksimal ${SERVICE_FIELD_LIMITS.categoryMax} karakter.`);
+      return;
+    }
+    if (trimmedDescription.length > SERVICE_FIELD_LIMITS.descriptionMax) {
+      setFormError(`Deskripsi layanan maksimal ${SERVICE_FIELD_LIMITS.descriptionMax} karakter.`);
+      return;
+    }
+
     setSaving(true);
+    setFormError('');
     setError('');
     try {
       const payload: Record<string, unknown> = {
-        name: form.name,
-        slug: form.slug || slugify(form.name),
-        category: form.category || null,
+        name: trimmedName,
+        slug: form.slug.trim() || slugify(trimmedName),
+        category: trimmedCategory || null,
         price: form.price,
         durationMin: form.durationMin,
-        description: form.description || null,
-        image: form.image || null,
+        description: trimmedDescription || null,
+        image: resolveServiceIcon(form.image),
         isActive: form.isActive,
       };
       if (editingId === null) {
         await adminApi.create('services', payload);
       } else {
-        await fetch(`/api/admin/services/id/${editingId}`, {
+        const res = await fetch(`/api/admin/services/id/${editingId}`, {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(payload),
         });
+        if (!res.ok) {
+          throw new Error(await readErrorMessage(res, 'Gagal memperbarui layanan.'));
+        }
       }
       setOpen(false);
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      setFormError((e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -128,7 +167,10 @@ export function ServicesManager() {
   const handleDelete = async (s: ServiceItem) => {
     if (!window.confirm(`Hapus layanan ${s.name}?`)) return;
     try {
-      await fetch(`/api/admin/services/id/${s.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/services/id/${s.id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        throw new Error(await readErrorMessage(res, 'Gagal menghapus layanan.'));
+      }
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -164,7 +206,22 @@ export function ServicesManager() {
           },
         }}
         columns={[
-          { key: 'name', label: 'Nama' },
+          {
+            key: 'name',
+            label: 'Layanan',
+            render: (s) => (
+              <span className="admin-iconcell">
+                <img
+                  src={resolveServiceIcon(s.image)}
+                  alt={s.name}
+                  width={22}
+                  height={22}
+                  className="object-contain shrink-0"
+                />
+                <span>{s.name}</span>
+              </span>
+            ),
+          },
           { key: 'slug', label: 'Slug', render: (s) => <code>{s.slug}</code> },
           { key: 'category', label: 'Kategori', render: (s) => s.category ?? '-' },
           { key: 'price', label: 'Harga', render: (s) => formatRupiah(s.price) },
@@ -179,7 +236,12 @@ export function ServicesManager() {
         ]}
         renderRowActions={(s) => (
           <div className="admin-table__actions">
-            <button type="button" className="admin-icon-btn" onClick={() => openEdit(s)} aria-label="Edit">
+            <button
+              type="button"
+              className="admin-icon-btn"
+              onClick={() => openEdit(s)}
+              aria-label="Edit"
+            >
               <Pencil size={14} />
             </button>
             <button
@@ -210,10 +272,18 @@ export function ServicesManager() {
         }
       >
         <div className="admin-form">
+          {formError ? (
+            <p className="admin-form__field admin-form__field--full text-red-500 text-sm font-semibold">
+              {formError}
+            </p>
+          ) : null}
           <label className="admin-form__field">
-            <span>Nama Layanan</span>
+            <span>
+              Nama Layanan ({form.name.length}/{SERVICE_FIELD_LIMITS.nameMax})
+            </span>
             <input
               type="text"
+              maxLength={SERVICE_FIELD_LIMITS.nameMax}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="mis. Signature Hair Spa"
@@ -223,15 +293,19 @@ export function ServicesManager() {
             <span>Slug (opsional)</span>
             <input
               type="text"
+              maxLength={80}
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
               placeholder="otomatis dari nama"
             />
           </label>
           <label className="admin-form__field">
-            <span>Kategori</span>
+            <span>
+              Kategori ({form.category.length}/{SERVICE_FIELD_LIMITS.categoryMax})
+            </span>
             <input
               type="text"
+              maxLength={SERVICE_FIELD_LIMITS.categoryMax}
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               placeholder="mis. Hair Treatment"
@@ -264,22 +338,23 @@ export function ServicesManager() {
               offLabel="Nonaktif"
             />
           </div>
+          <div className="admin-form__field admin-form__field--full">
+            <span>Ikon Layanan</span>
+            <ServiceIconPicker
+              value={form.image}
+              onValueChange={(path) => setForm({ ...form, image: path })}
+            />
+          </div>
           <label className="admin-form__field admin-form__field--full">
-            <span>Deskripsi</span>
+            <span>
+              Deskripsi Layanan ({form.description.length}/{SERVICE_FIELD_LIMITS.descriptionMax})
+            </span>
             <textarea
               rows={3}
+              maxLength={SERVICE_FIELD_LIMITS.descriptionMax}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Deskripsi layanan"
-            />
-          </label>
-          <label className="admin-form__field admin-form__field--full">
-            <span>Gambar (path/URL)</span>
-            <input
-              type="text"
-              value={form.image}
-              onChange={(e) => setForm({ ...form, image: e.target.value })}
-              placeholder="mis. /images/services/creambath.png"
+              placeholder="Deskripsi singkat layanan (maks. 160 karakter)"
             />
           </label>
         </div>
