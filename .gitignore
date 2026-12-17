@@ -163,3 +163,5 @@ apps/api/cv/experiments/**/leakage-audit-v1/previews/
 
 
 .neon
+
+.vercel

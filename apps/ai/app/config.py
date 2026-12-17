@@ -142,6 +142,10 @@ class Settings:
         # --- Agent Admin (RAG + tool-call ke Express API) ---
         # Base URL Express API untuk tool-call data live & serialisasi katalog.
         self.api_base_url: str = os.getenv("API_BASE_URL", "http://127.0.0.1:4000")
+        # Koneksi DB read-only langsung saat API_BASE_URL tidak diset (mis. Vercel Services).
+        self.database_url: str | None = (
+            os.getenv("DATABASE_URL") or ""
+        ).strip() or None
         # Token internal (shared secret) supaya apps/ai boleh memanggil API internal.
         self.agent_internal_token: str | None = os.getenv("AI_INTERNAL_TOKEN") or None
         # Nama koleksi ChromaDB untuk katalog (hasil serialize DB).

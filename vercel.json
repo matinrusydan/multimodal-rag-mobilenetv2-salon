@@ -43,15 +43,7 @@
           "maxDuration": 120,
           "excludeFiles": "{tests/**,**/__pycache__/**,**/*.pyc,rag/eval/**,rag/knowledge/**,cv/weights/**,chroma_db/**}"
         }
-      },
-      "bindings": [
-        {
-          "type": "service",
-          "service": "api",
-          "format": "url",
-          "env": "API_BASE_URL"
-        }
-      ]
+      }
     }
   },
   "rewrites": [

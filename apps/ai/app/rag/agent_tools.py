@@ -6,9 +6,11 @@ Gemini memutuskan tool mana yang perlu dipanggil berdasarkan pertanyaan admin.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Callable
 
+from app import db_reader
 from app.rag.api_client import api_get
 
 logger = logging.getLogger(__name__)
@@ -36,8 +38,14 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "from": {"type": "string", "description": "Tanggal awal (YYYY-MM-DD), opsional"},
-                "to": {"type": "string", "description": "Tanggal akhir (YYYY-MM-DD), opsional"},
+                "from": {
+                    "type": "string",
+                    "description": "Tanggal awal (YYYY-MM-DD), opsional",
+                },
+                "to": {
+                    "type": "string",
+                    "description": "Tanggal akhir (YYYY-MM-DD), opsional",
+                },
             },
             "required": [],
         },
@@ -52,7 +60,10 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "days": {"type": "integer", "description": "Jumlah hari terakhir (default 7)"},
+                "days": {
+                    "type": "integer",
+                    "description": "Jumlah hari terakhir (default 7)",
+                },
             },
             "required": [],
         },
@@ -61,10 +72,18 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
 
 
 async def _get_services_summary(args: dict[str, Any]) -> dict[str, Any]:
+    if db_reader.should_use_direct_db():
+        return await asyncio.to_thread(db_reader.get_services_summary)
     return await api_get("/api/services/summary")
 
 
 async def _get_revenue_summary(args: dict[str, Any]) -> dict[str, Any]:
+    if db_reader.should_use_direct_db():
+        return await asyncio.to_thread(
+            db_reader.get_revenue_summary,
+            args.get("from"),
+            args.get("to"),
+        )
     params: dict[str, Any] = {}
     if args.get("from"):
         params["from"] = args["from"]
@@ -75,6 +94,8 @@ async def _get_revenue_summary(args: dict[str, Any]) -> dict[str, Any]:
 
 async def _get_reservations_stats(args: dict[str, Any]) -> dict[str, Any]:
     days = args.get("days") or 7
+    if db_reader.should_use_direct_db():
+        return await asyncio.to_thread(db_reader.get_reservations_stats, days)
     return await api_get("/api/reservations/stats", params={"days": days})
 
 

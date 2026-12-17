@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 
+from app import db_reader
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,14 @@ _TTL = 60.0  # detik
 
 
 def _fetch_gemini_key() -> str | None:
+    if db_reader.should_use_direct_db():
+        try:
+            v = db_reader.get_setting("gemini_api_key")
+            return v if isinstance(v, str) and v else None
+        except Exception as exc:
+            logger.debug("gagal ambil gemini key dari DB: %s", type(exc).__name__)
+            return None
+
     url = f"{settings.api_base_url.rstrip('/')}/api/settings/gemini-key"
     headers: dict[str, str] = {"Accept": "application/json"}
     if settings.agent_internal_token:
@@ -56,6 +65,13 @@ def gemini_api_key() -> str | None:
 
 
 def _fetch_setting(key: str, *, timeout: float = 8.0) -> object | None:
+    if db_reader.should_use_direct_db():
+        try:
+            return db_reader.get_setting(key)
+        except Exception as exc:
+            logger.debug("gagal ambil setting %s dari DB: %s", key, type(exc).__name__)
+            return None
+
     url = f"{settings.api_base_url.rstrip('/')}/api/settings/internal/{key}"
     headers: dict[str, str] = {"Accept": "application/json"}
     if settings.agent_internal_token:
@@ -84,7 +100,7 @@ def openai_compatible_config() -> dict[str, str] | None:
     if cached and now - cached[0] < _TTL:
         return dict(cached[1]) if isinstance(cached[1], dict) else None
 
-    if not settings.agent_internal_token:
+    if not settings.agent_internal_token and not db_reader.should_use_direct_db():
         return None
 
     value = _fetch_setting("openai_compatible", timeout=2.5)
