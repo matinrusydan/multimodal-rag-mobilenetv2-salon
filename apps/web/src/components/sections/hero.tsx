@@ -1,4 +1,4 @@
-import { HairScissorsHeroVisual } from '@/components/sections/hair-scissors-hero-visual';
+import { HairScissorsHeroLoader } from '@/components/sections/hair-scissors-hero-loader';
 import { Button } from '@/components/ui/button';
 import { salonInfo as fallback } from '@/data/salon-info';
 
@@ -25,7 +25,7 @@ export function Hero({ tagline }: { tagline?: string }) {
           </div>
         </div>
         <div className="hero-section__visual relative z-30 overflow-visible">
-          <HairScissorsHeroVisual />
+          <HairScissorsHeroLoader />
         </div>
       </div>
     </section>

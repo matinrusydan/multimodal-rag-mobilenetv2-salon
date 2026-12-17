@@ -1,9 +1,9 @@
-import { Clock, Gem, HeartHandshake, ScanFace, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Clock, MapPin } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
-import { Section } from '@/components/ui/section';
 import { getSalonInfo } from '@/lib/salon-info';
 
 export const metadata: Metadata = {
@@ -12,179 +12,198 @@ export const metadata: Metadata = {
     'Mengenal TIEN SALON: filosofi perawatan rambut modern, analisis profil rambut AI, dan pengalaman reservasi digital.',
 };
 
-const pillars = [
+const principles = [
   {
-    title: 'Visi',
+    number: '01',
+    title: 'Pendekatan Personal',
     description:
-      'Menjadi salon pilihan untuk perawatan rambut yang elegan, terukur, dan nyaman bagi setiap karakter rambut.',
-    icon: Sparkles,
+      'Setiap helai memiliki tekstur dan riwayat berbeda. Sesi perawatan disesuaikan dengan kondisi rambut, bukan resep seragam.',
   },
   {
-    title: 'Misi',
+    number: '02',
+    title: 'Konsultasi Berbasis Profil',
     description:
-      'Memadukan keahlian stylist, produk terkurasi, dan konsultasi digital agar perawatan tepat sasaran.',
-    icon: HeartHandshake,
+      'Analisis visual profil rambut membantu membaca jenis tekstur, panjang relatif, dan volume sebelum tindakan dimulai.',
   },
   {
-    title: 'Konsultasi Cerdas',
+    number: '03',
+    title: 'Produk & Teknik Terkurasi',
     description:
-      'Analisis visual profil rambut membantu memahami jenis, panjang, dan indikasi kondisi sebelum memilih treatment.',
-    icon: ScanFace,
+      'Menggabungkan keahlian stylist, formula perawatan terpilih, dan rincian durasi serta tarif yang transparan sejak awal.',
   },
   {
-    title: 'Standar Ambience',
+    number: '04',
+    title: 'Ruang yang Tenang',
     description:
-      'Ruang studio bersih, tenang, dan bernuansa blush-burgundy agar setiap sesi terasa personal.',
-    icon: Gem,
+      'Studio dirancang bersih dan tertata rapi agar waktu perawatan berlangsung nyaman tanpa tergesa.',
   },
 ];
 
 const steps = [
   {
     number: '01',
-    title: 'Konsultasi & Analisis',
+    title: 'Konsultasi & Profil Rambut',
     description:
-      'Tanyakan kebutuhan rambutmu atau unggah foto tampak belakang untuk melihat profil rambut sebelum treatment.',
+      'Ajukan pertanyaan perawatan atau unggah foto rambut tampak belakang untuk melihat ringkasan karakter rambut sebelum datang.',
   },
   {
     number: '02',
     title: 'Pilih Layanan & Jadwal',
     description:
-      'Jelajahi katalog layanan lengkap beserta estimasi durasi dan harga transparan, lalu tentukan waktu kunjungan.',
+      'Telusuri katalog layanan lengkap dengan estimasi durasi dan tarif reguler, lalu tentukan waktu kunjungan.',
   },
   {
     number: '03',
-    title: 'Nikmati Ritual di Salon',
+    title: 'Nikmati Perawatan di Studio',
     description:
-      'Datang sesuai jadwal reservasi dan nikmati perawatan yang disesuaikan oleh tim stylist TIEN SALON.',
+      'Datang sesuai jadwal reservasi dan jalani sesi perawatan yang disiapkan oleh tim stylist TIEN SALON.',
   },
 ];
 
 export default async function AboutPage() {
   const salonInfo = await getSalonInfo();
-  const primaryHours = salonInfo.operatingHours[0];
+  const hoursSummary = salonInfo.operatingHours
+    .map((item) => `${item.days}: ${item.hours}`)
+    .join(' · ');
 
   return (
-    <>
-      <section className="site-section">
+    <div className="about-page">
+      <section className="about-hero-section">
         <div className="site-container about-hero">
           <div className="about-hero__story">
-            <p className="section-heading__eyebrow">Tentang {salonInfo.name}</p>
+            <p className="about-eyebrow">Tentang {salonInfo.name}</p>
             <h1>
-              Ritual perawatan rambut modern yang <span>personal &amp; terukur</span>
+              Perawatan rambut yang dimulai dari <em>memahami helainya.</em>
             </h1>
             <p>
-              TIEN SALON menggabungkan sentuhan hangat stylist berpengalaman dengan pendekatan
-              konsultasi berbasis profil rambut, sehingga setiap treatment dipilih sesuai kebutuhan
-              unik helai rambutmu.
+              TIEN SALON memadukan keahlian stylist berpengalaman dengan konsultasi berbasis profil
+              rambut, sehingga setiap treatment dipilih selaras dengan kebutuhan unik rambutmu.
             </p>
             <p>
-              Dari identifikasi karakter rambut, rekomendasi perawatan yang jelas, hingga reservasi
-              jadwal online—semuanya dirancang rapi dalam satu pengalaman digital yang nyaman.
+              Mulai dari membaca karakter tekstur dan panjang rambut, meninjau estimasi durasi serta
+              tarif, hingga memesan jadwal kunjungan secara daring dalam satu alur yang ringkas.
             </p>
-            <div className="about-hero__tags">
-              <span>Analisis Profil Rambut AI</span>
-              <span>Katalog &amp; Jadwal Transparan</span>
-              <span>Stylist Berpengalaman</span>
-            </div>
-            <div className="hero-section__actions">
-              <Button href="/consult" size="lg">
-                Mulai Konsultasi AI
+            <div className="about-hero__actions">
+              <Button href="/consult" size="md">
+                Mulai Konsultasi
               </Button>
-              <Button href="/services" variant="secondary" size="lg">
-                Jelajahi Layanan
-              </Button>
+              <Link href="/services" className="about-text-link">
+                Lihat Daftar Layanan
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
             </div>
           </div>
 
-          <aside className="about-showcase">
-            <div className="about-showcase__head">
-              <div className="about-showcase__crest">
-                <Image src="/images/logo.svg" alt="Logo TIEN SALON" width={54} height={26} />
-              </div>
-              <div>
+          <aside className="about-profile" aria-label={`Profil ${salonInfo.name}`}>
+            <div className="about-profile__head">
+              <Image
+                src="/logo.svg"
+                alt={`Logo ${salonInfo.name}`}
+                width={48}
+                height={22}
+                className="about-profile__logo"
+              />
+              <div className="about-profile__brand">
                 <strong>{salonInfo.name}</strong>
                 <p>{salonInfo.tagline}</p>
               </div>
             </div>
 
-            <div className="about-showcase__stats">
+            <div className="about-profile__stats">
               {salonInfo.stats.map((stat) => (
-                <div key={stat.label} className="about-showcase__stat">
+                <div key={stat.label} className="about-profile__stat">
                   <strong>{stat.value}</strong>
                   <span>{stat.label}</span>
                 </div>
               ))}
             </div>
 
-            <blockquote className="about-showcase__quote">
-              &ldquo;Setiap helai rambut memiliki karakter unik—perawatan terbaik selalu dimulai
-              dari pemahaman yang tepat.&rdquo;
+            <blockquote className="about-profile__quote">
+              &ldquo;Setiap helai rambut memiliki karakter yang berbeda. Perawatan terbaik selalu
+              dimulai dari pemahaman yang tepat.&rdquo;
             </blockquote>
 
-            {primaryHours ? (
-              <div className="about-showcase__hours">
-                <Clock size={18} aria-hidden="true" />
-                <span>
-                  Buka {primaryHours.days}: <strong>{primaryHours.hours}</strong>
-                </span>
-              </div>
-            ) : null}
+            <div className="about-profile__meta">
+              {hoursSummary ? (
+                <div className="about-profile__meta-item">
+                  <Clock size={15} aria-hidden="true" />
+                  <span>Buka {hoursSummary}</span>
+                </div>
+              ) : null}
+              {salonInfo.address ? (
+                <div className="about-profile__meta-item">
+                  <MapPin size={15} aria-hidden="true" />
+                  <span>{salonInfo.address}</span>
+                </div>
+              ) : null}
+            </div>
           </aside>
         </div>
       </section>
 
-      <Section
-        eyebrow="Filosofi & Nilai"
-        title="Empat pilar di balik setiap ritual"
-        description="Dirancang untuk memberi hasil yang konsisten, aman, dan sesuai karakter rambutmu."
-      >
-        <div className="benefit-grid">
-          {pillars.map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.title} className="benefit-card">
-                <span aria-hidden="true">
-                  <Icon size={24} />
-                </span>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
+      <section className="about-section">
+        <div className="site-container about-divider">
+          <div className="about-principles">
+            <div className="about-principles__intro">
+              <p className="about-eyebrow">Prinsip Kami</p>
+              <h2>Standar di balik setiap sesi</h2>
+              <p>
+                Dirancang untuk memberi hasil yang terukur, aman, dan selaras dengan kondisi rambut
+                masing-masing pelanggan.
+              </p>
+            </div>
+
+            <div className="about-principles__grid">
+              {principles.map((item) => (
+                <article key={item.number} className="about-principle">
+                  <span className="about-num">{item.number}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="about-section">
+        <div className="site-container about-divider">
+          <div className="about-section__head">
+            <p className="about-eyebrow">Alur Kunjungan</p>
+            <h2>Tiga langkah sebelum datang ke studio</h2>
+          </div>
+
+          <div className="about-steps">
+            {steps.map((step) => (
+              <article key={step.number} className="about-step">
+                <span className="about-num">{step.number}</span>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
               </article>
-            );
-          })}
-        </div>
-      </Section>
-
-      <Section
-        eyebrow="Alur Kunjungan"
-        title="Tiga langkah mudah menuju rambut terbaikmu"
-        description="Mulai dari konsultasi online hingga sesi perawatan langsung bersama tim kami."
-      >
-        <div className="about-steps">
-          {steps.map((step) => (
-            <article key={step.number} className="about-step">
-              <span className="about-step__num">{step.number}</span>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
-            </article>
-          ))}
-        </div>
-
-        <div className="cta-banner about-cta">
-          <div>
-            <p className="section-heading__eyebrow">Siap berkunjung?</p>
-            <h2>Jadwalkan ritual perawatan rambutmu atau konsultasikan dengan kami.</h2>
-          </div>
-          <div className="about-cta__actions">
-            <Button href="/reservation" variant="secondary" size="lg">
-              Reservasi Sekarang
-            </Button>
-            <Button href="/contact" variant="outline" size="lg" className="about-cta__ghost">
-              Hubungi Kami
-            </Button>
+            ))}
           </div>
         </div>
-      </Section>
-    </>
+      </section>
+
+      <section className="about-section about-section--closing">
+        <div className="site-container">
+          <div className="about-closing">
+            <div className="about-closing__copy">
+              <p className="about-eyebrow">Kunjungan Studio</p>
+              <h2>Siap menjadwalkan perawatan rambutmu?</h2>
+              <p>Pilih waktu yang paling nyaman atau tanyakan rekomendasi layanan lebih dulu.</p>
+            </div>
+            <div className="about-closing__actions">
+              <Button href="/reservation" size="md">
+                Reservasi Sekarang
+              </Button>
+              <Button href="/contact" variant="secondary" size="md">
+                Hubungi Kami
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -1,9 +1,17 @@
+const RUPIAH_FORMATTER = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+});
+
+const DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 export function formatRupiah(value: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return RUPIAH_FORMATTER.format(value);
 }
 
 export function formatDate(value: string): string {
@@ -12,11 +20,7 @@ export function formatDate(value: string): string {
     return value;
   }
 
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(parsed);
+  return DATE_FORMATTER.format(parsed);
 }
 
 export function getTomorrowInputValue(): string {
