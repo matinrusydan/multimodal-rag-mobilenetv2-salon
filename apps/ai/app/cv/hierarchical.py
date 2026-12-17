@@ -18,7 +18,7 @@ CV_DIR = REPO_ROOT / "apps" / "api" / "cv"
 if str(CV_DIR) not in sys.path:
     sys.path.insert(0, str(CV_DIR))
 
-from module_loader import install_import_hook  # noqa: E402
+from module_loader import install_import_hook
 
 install_import_hook()
 
@@ -118,11 +118,12 @@ def get_hierarchical_pipeline(type_onnx: Path | None = None):
 
 def run_hierarchical_analysis(buffer: bytes) -> dict[str, Any]:
     """Run full Phase 4 hierarchical inference on image bytes."""
+    from measure_length import measure_hair_length
     from PIL import Image
 
     from app.cv.hair_features import compute_hair_features
+    from app.cv.overlay import render_analysis_preview
     from app.cv.preprocessing import preprocess
-    from measure_length import measure_hair_length
 
     # Preprocess for GLCM + HSV features
     _tensor, roi_rgb = preprocess(buffer)
@@ -131,6 +132,7 @@ def run_hierarchical_analysis(buffer: bytes) -> dict[str, Any]:
     pipe = get_hierarchical_pipeline()
     with Image.open(io.BytesIO(buffer)) as im:
         raw_res, mask = pipe.predict_pil(im)
+        source_copy = im.copy()
 
     type_res = raw_res["stage1_hair_type"]
     length_dict = raw_res["stage2_conditional_attributes"]["length"]
@@ -138,13 +140,25 @@ def run_hierarchical_analysis(buffer: bytes) -> dict[str, Any]:
     tied_res = raw_res["tied_hair_assessment"]
     seg_res = raw_res["stage2_segmentation"]
 
-    # Hair length label & confidence
+    # Hair length label, confidence, & geometry keypoints
     length_label = length_dict.get("predicted_class")
     length_conf = length_dict.get("confidence")
+    head_units = length_dict.get("head_units")
+    shoulder_ratio = length_dict.get("relative_shoulder_ratio")
+    length_method = length_dict.get("method")
+    keypoints = length_dict.get("keypoints")
     if not length_label:
         m_len = measure_hair_length(mask)
         length_label = m_len.get("predicted_class") or "menengah"
         length_conf = m_len.get("confidence") or 0.50
+        if head_units is None:
+            head_units = m_len.get("head_units")
+        if shoulder_ratio is None:
+            shoulder_ratio = m_len.get("relative_shoulder_ratio")
+        if length_method is None:
+            length_method = m_len.get("method")
+        if keypoints is None:
+            keypoints = m_len.get("keypoints")
 
     # Hair volume (if available)
     volume_label = volume_dict.get("volume_class")
@@ -157,6 +171,30 @@ def run_hierarchical_analysis(buffer: bytes) -> dict[str, Any]:
     low_length = (length_conf or 0.0) < 0.60
     low_type = (type_res.get("confidence") or 0.0) < 0.60
     status = "low_confidence" if (low_length or low_type) else "ok"
+
+    annotated_image: str | None = None
+    try:
+        annotated_image = render_analysis_preview(
+            source_copy,
+            mask,
+            hair_type=type_res["predicted_class"],
+            hair_type_confidence=type_res.get("confidence"),
+            hair_length=length_label,
+            hair_volume=volume_label,
+            hair_color=hair_features.get("color"),
+            hair_texture=hair_features.get("texture"),
+            tied_style=tied_res.get("style"),
+            tied=tied_res.get("tied"),
+            head_units=head_units,
+            shoulder_ratio=shoulder_ratio,
+            hair_coverage=seg_res.get("hair_coverage"),
+            keypoints=keypoints,
+        )
+    except Exception:
+        logger.warning("Failed to render annotated preview image", exc_info=True)
+        annotated_image = None
+    finally:
+        source_copy.close()
 
     return {
         "hairLength": {
@@ -175,12 +213,15 @@ def run_hierarchical_analysis(buffer: bytes) -> dict[str, Any]:
         },
         "hairFeatures": hair_features,
         "geometry": {
-            "head_units": length_dict.get("head_units"),
-            "relative_shoulder_ratio": length_dict.get("relative_shoulder_ratio"),
-            "method": length_dict.get("method"),
+            "head_units": head_units,
+            "relative_shoulder_ratio": shoulder_ratio,
+            "method": length_method,
             "hair_coverage": seg_res.get("hair_coverage"),
             "probabilities": type_res.get("probabilities"),
+            "keypoints": keypoints,
+            "orig_size": seg_res.get("orig_size"),
         },
+        "annotatedImage": annotated_image,
         "status": status,
         "latency_ms": raw_res.get("total_latency_ms"),
     }

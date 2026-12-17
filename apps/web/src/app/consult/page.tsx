@@ -14,7 +14,7 @@ export default function ConsultPage() {
     <Section
       eyebrow="Konsultasi"
       title="Tanya tentang rambutmu"
-      description="Chatbot berbasis RAG menjawab berdasarkan knowledge base salon. Unggah foto untuk analisis jenis, panjang, dan karakteristik rambut otomatis."
+      description="Asisten TIEN SALON siap merekomendasikan perawatan rambut sesuai kebutuhanmu. Unggah foto untuk pemetaan jenis, panjang, dan karakteristik rambut secara otomatis."
     >
       <ConsultChat />
     </Section>

@@ -1,11 +1,23 @@
 'use client';
 
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { MarkdownLite } from '@/components/consult/markdown-lite';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  type AnalysisMetricItem,
+  buildAnalysisMetrics,
+  buildRiskNotes,
+  formatHairAnalysisSummary,
+  formatHairColorLabel,
+  formatHairLengthShort,
+  formatHairTextureLabel,
+  formatHairTypeLabel,
+  formatHairVolumeLabel,
+  formatTiedStyleLabel,
+} from '@/lib/hair-analysis-format';
 import { cn } from '@/lib/utils';
 import type {
   AnalyzeResponse,
@@ -14,22 +26,134 @@ import type {
   HairFeatures,
 } from '@rag-salon/shared-types';
 
+type AnalysisAttachment = {
+  annotatedImage?: string | null;
+  originalImageUrl?: string | null;
+  metrics: AnalysisMetricItem[];
+  riskNotes: string[];
+};
+
 type Message = {
   id: number;
   role: 'user' | 'assistant';
   content: string;
   sources?: ChatResponse['sources'];
+  uploadedImageUrl?: string | null;
+  analysis?: AnalysisAttachment;
 };
 
 const WELCOME: Message = {
   id: 0,
   role: 'assistant',
   content:
-    'Halo! Saya asisten TIEN SALON. Tanyakan rekomendasi perawatan rambut, atau unggah foto rambutmu untuk analisis multi-atribut otomatis.',
+    'Halo! Saya asisten TIEN SALON. Tanyakan rekomendasi perawatan rambut, atau unggah foto rambutmu untuk melihat pemetaan jenis, panjang, dan profil rambut secara otomatis.',
 };
 
 function nextMessageId(): number {
   return Date.now() + Math.floor(Math.random() * 1000);
+}
+
+function AnalysisPreviewCard({
+  analysis,
+  summary,
+  onExpand,
+}: {
+  analysis: AnalysisAttachment;
+  summary: string;
+  onExpand: (src: string, alt: string) => void;
+}) {
+  const hasBoth = Boolean(analysis.annotatedImage && analysis.originalImageUrl);
+  const [viewMode, setViewMode] = useState<'annotated' | 'original'>(
+    analysis.annotatedImage ? 'annotated' : 'original',
+  );
+
+  const activeSrc =
+    viewMode === 'annotated'
+      ? (analysis.annotatedImage ?? analysis.originalImageUrl)
+      : (analysis.originalImageUrl ?? analysis.annotatedImage);
+
+  const activeAlt =
+    viewMode === 'annotated' ? 'Hasil pemetaan analisis geometri rambut' : 'Foto rambut asli';
+
+  return (
+    <div className="consult-analysis">
+      {activeSrc ? (
+        <figure className="consult-analysis__figure">
+          <div className="consult-analysis__head">
+            <span className="consult-analysis__eyebrow">Pemetaan Geometri Rambut</span>
+            <div className="consult-analysis__controls">
+              {hasBoth ? (
+                <div className="consult-analysis__tabs" role="tablist" aria-label="Tampilan foto">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'annotated'}
+                    className={cn(
+                      'consult-analysis__tab',
+                      viewMode === 'annotated' && 'consult-analysis__tab--active',
+                    )}
+                    onClick={() => setViewMode('annotated')}
+                  >
+                    Hasil Analisis
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'original'}
+                    className={cn(
+                      'consult-analysis__tab',
+                      viewMode === 'original' && 'consult-analysis__tab--active',
+                    )}
+                    onClick={() => setViewMode('original')}
+                  >
+                    Foto Asli
+                  </button>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="consult-analysis__expand"
+                onClick={() => onExpand(activeSrc, activeAlt)}
+              >
+                Perbesar
+              </button>
+            </div>
+          </div>
+          <div className="consult-analysis__frame">
+            <img src={activeSrc} alt={activeAlt} className="consult-analysis__img" />
+          </div>
+        </figure>
+      ) : null}
+
+      <div className="consult-analysis__body">
+        {analysis.metrics.length > 0 ? (
+          <dl className="consult-analysis__metrics">
+            {analysis.metrics.map((item) => (
+              <div key={item.label} className="consult-analysis__metric">
+                <dt>{item.label}</dt>
+                <dd>
+                  <span>{item.value}</span>
+                  {item.note ? <small>{item.note}</small> : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        <div className="consult-analysis__summary">
+          <MarkdownLite content={summary} />
+        </div>
+
+        {analysis.riskNotes.length > 0 ? (
+          <div className="consult-analysis__notes">
+            {analysis.riskNotes.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 export function ConsultChat() {
@@ -45,7 +169,32 @@ export function ConsultChat() {
   const [isSending, setIsSending] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState('');
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const objectUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        for (const url of urls) {
+          URL.revokeObjectURL(url);
+        }
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (messages.length > 1 && container) {
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      } else {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+  }, [messages.length]);
 
   const handleSend = async () => {
     const message = input.trim();
@@ -97,6 +246,23 @@ export function ConsultChat() {
     setError('');
     setIsAnalyzing(true);
 
+    let previewUrl: string | null = null;
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      previewUrl = URL.createObjectURL(file);
+      objectUrlsRef.current.push(previewUrl);
+    }
+
+    const userMsgId = nextMessageId();
+    setMessages((current) => [
+      ...current,
+      {
+        id: userMsgId,
+        role: 'user',
+        content: 'Foto rambut diunggah untuk dianalisis.',
+        uploadedImageUrl: previewUrl,
+      },
+    ]);
+
     try {
       const formData = new FormData();
       formData.append('image', file);
@@ -115,6 +281,7 @@ export function ConsultChat() {
 
       if (!res.ok || !body?.data) {
         setError(body?.detail ?? body?.title ?? 'Gagal menganalisis foto.');
+        setMessages((current) => current.filter((item) => item.id !== userMsgId));
         return;
       }
 
@@ -128,42 +295,29 @@ export function ConsultChat() {
       setHairVolume(result.hairVolume ?? null);
       setTiedHair(result.tiedHair ?? null);
 
-      const parts = [
-        `Analisis foto selesai: jenis rambut ${context.hairType}, panjang ${context.hairLength}.`,
-      ];
-      if (result.hairVolume?.label) {
-        parts.push(`Ketebalan/volume: ${result.hairVolume.label}.`);
-      }
-      if (result.tiedHair?.tied) {
-        parts.push(
-          `Bentuk tatanan: terikat (${result.tiedHair.style || 'terikat'}). Disarankan rambut terurai untuk akurasi optimal.`,
-        );
-      }
-      if (result.hairFeatures?.color || result.hairFeatures?.texture) {
-        const bits: string[] = [];
-        if (result.hairFeatures.color) bits.push(`warna ${result.hairFeatures.color}`);
-        if (result.hairFeatures.texture) bits.push(`tekstur ${result.hairFeatures.texture}`);
-        parts.push(`Perkiraan visual: ${bits.join(', ')}.`);
-      }
-      const risk = result.hairFeatures?.riskSigns;
-      if (risk?.bleach || risk?.dry) {
-        const flags: string[] = [];
-        if (risk.bleach) flags.push('indikasi pewarnaan/bleaching');
-        if (risk.dry) flags.push('indikasi cenderung kering');
-        parts.push(
-          `Catatan: terdeteksi ${flags.join(' & ')}, perlu konfirmasi stylist saat treatment kimia.`,
-        );
-      }
+      const riskNotes = buildRiskNotes(result);
+      const summary = formatHairAnalysisSummary(result, {
+        includeNotes: riskNotes.length === 0,
+      });
+      const analysisAttachment: AnalysisAttachment = {
+        annotatedImage: result.annotatedImage ?? null,
+        originalImageUrl: previewUrl,
+        metrics: buildAnalysisMetrics(result),
+        riskNotes,
+      };
+
       setMessages((current) => [
         ...current,
         {
           id: nextMessageId(),
           role: 'assistant',
-          content: parts.join(' '),
+          content: summary,
+          analysis: analysisAttachment,
         },
       ]);
     } catch {
       setError('Terjadi kesalahan jaringan saat menganalisis foto.');
+      setMessages((current) => current.filter((item) => item.id !== userMsgId));
     } finally {
       setIsAnalyzing(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -172,20 +326,25 @@ export function ConsultChat() {
 
   return (
     <section className="consult-chat">
-      <div className="consult-chat__banner">
-        <Badge tone="amber">KONSULTASI: Chatbot RAG + Analisis CV Hirarkis</Badge>
-      </div>
       {hairContext ? (
         <div className="consult-chat__context">
-          <span>Konteks analisis aktif:</span>
-          <Badge>{hairContext.hairType}</Badge>
-          <Badge>{hairContext.hairLength}</Badge>
-          {hairVolume ? <Badge tone="amber">volume: {hairVolume.label}</Badge> : null}
-          {tiedHair?.tied ? <Badge tone="rose">{tiedHair.style || 'terikat'}</Badge> : null}
-          {hairFeatures?.color ? <Badge tone="amber">{hairFeatures.color}</Badge> : null}
-          {hairFeatures?.texture ? <Badge tone="amber">{hairFeatures.texture}</Badge> : null}
-          {hairFeatures?.riskSigns?.dry ? <Badge tone="rose">indikasi kering</Badge> : null}
-          {hairFeatures?.riskSigns?.bleach ? <Badge tone="rose">indikasi bleach</Badge> : null}
+          <span>Profil rambut aktif:</span>
+          <Badge>{formatHairTypeLabel(hairContext.hairType)}</Badge>
+          <Badge>{formatHairLengthShort(hairContext.hairLength)}</Badge>
+          {hairVolume ? (
+            <Badge tone="amber">Volume: {formatHairVolumeLabel(hairVolume.label)}</Badge>
+          ) : null}
+          {tiedHair?.tied ? (
+            <Badge tone="rose">{formatTiedStyleLabel(tiedHair.style)}</Badge>
+          ) : null}
+          {hairFeatures?.color ? (
+            <Badge tone="amber">Warna: {formatHairColorLabel(hairFeatures.color)}</Badge>
+          ) : null}
+          {hairFeatures?.texture ? (
+            <Badge tone="amber">Tekstur: {formatHairTextureLabel(hairFeatures.texture)}</Badge>
+          ) : null}
+          {hairFeatures?.riskSigns?.dry ? <Badge tone="rose">Indikasi kering</Badge> : null}
+          {hairFeatures?.riskSigns?.bleach ? <Badge tone="rose">Indikasi bleaching</Badge> : null}
           <Button
             variant="ghost"
             size="sm"
@@ -201,7 +360,7 @@ export function ConsultChat() {
           </Button>
         </div>
       ) : null}
-      <div className="consult-chat__messages" aria-live="polite">
+      <div ref={messagesContainerRef} className="consult-chat__messages" aria-live="polite">
         {messages.map((message) => (
           <div
             key={message.id}
@@ -210,9 +369,27 @@ export function ConsultChat() {
               message.role === 'user'
                 ? 'consult-chat__bubble--user'
                 : 'consult-chat__bubble--assistant',
+              message.analysis && 'consult-chat__bubble--analysis',
             )}
           >
-            <MarkdownLite content={message.content} />
+            {message.uploadedImageUrl ? (
+              <div className="consult-chat__user-media">
+                <img
+                  src={message.uploadedImageUrl}
+                  alt="Foto rambut yang diunggah pengguna"
+                  className="consult-chat__user-thumb"
+                />
+              </div>
+            ) : null}
+            {message.analysis ? (
+              <AnalysisPreviewCard
+                analysis={message.analysis}
+                summary={message.content}
+                onExpand={(src, alt) => setLightbox({ src, alt })}
+              />
+            ) : (
+              <MarkdownLite content={message.content} />
+            )}
             {message.sources && message.sources.length > 0 ? (
               <div className="consult-chat__sources-block">
                 <span className="consult-chat__sources-label">Sumber</span>
@@ -253,6 +430,9 @@ export function ConsultChat() {
             ) : null}
           </div>
         ))}
+        {isAnalyzing ? (
+          <p className="consult-chat__typing muted-text">Menganalisis geometri foto rambut...</p>
+        ) : null}
         {isSending ? <p className="consult-chat__typing muted-text">Mengetik...</p> : null}
       </div>
       {error ? <p className="text-red-500 text-sm font-semibold">{error}</p> : null}
@@ -267,6 +447,7 @@ export function ConsultChat() {
         <Button
           variant="outline"
           size="sm"
+          className="consult-chat__upload-btn"
           onClick={() => fileInputRef.current?.click()}
           disabled={isAnalyzing}
         >
@@ -284,10 +465,39 @@ export function ConsultChat() {
             }
           }}
         />
-        <Button size="sm" onClick={handleSend} disabled={isSending || !input.trim()}>
+        <Button
+          size="sm"
+          className="consult-chat__send-btn"
+          onClick={handleSend}
+          disabled={isSending || !input.trim()}
+        >
           Kirim
         </Button>
       </div>
+
+      {lightbox ? (
+        <dialog open className="consult-lightbox" aria-label="Pratinjau gambar analisis rambut">
+          <button
+            type="button"
+            className="consult-lightbox__backdrop"
+            aria-label="Tutup pratinjau"
+            onClick={() => setLightbox(null)}
+          />
+          <div className="consult-lightbox__panel">
+            <div className="consult-lightbox__bar">
+              <span>{lightbox.alt}</span>
+              <button
+                type="button"
+                className="consult-lightbox__close"
+                onClick={() => setLightbox(null)}
+              >
+                Tutup
+              </button>
+            </div>
+            <img src={lightbox.src} alt={lightbox.alt} className="consult-lightbox__img" />
+          </div>
+        </dialog>
+      ) : null}
     </section>
   );
 }

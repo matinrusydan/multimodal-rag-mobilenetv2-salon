@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import base64
 import io
 from pathlib import Path
 
 import httpx
-from PIL import Image
+import numpy as np
 import pytest
-
 from app.main import app
+from PIL import Image
 
 
 def _dummy_png_bytes(width: int = 300, height: int = 400) -> bytes:
@@ -84,11 +85,62 @@ async def test_analyze_runs_hierarchical_pipeline_on_sample_image():
     assert "hairFeatures" in payload
     assert "tiedHair" in payload
     assert "geometry" in payload
+    assert "keypoints" in payload["geometry"]
     assert "probabilities" in payload["geometry"]
     assert set(payload["geometry"]["probabilities"].keys()).issubset(
         {"lurus", "bergelombang", "keriting", "sangat-keriting"}
     )
+    assert isinstance(payload.get("annotatedImage"), str)
+    assert payload["annotatedImage"].startswith("data:image/jpeg;base64,")
+    raw_b64 = payload["annotatedImage"].split(",", 1)[1]
+    with Image.open(io.BytesIO(base64.b64decode(raw_b64))) as preview:
+        assert preview.size[0] >= 440
+        assert preview.size[1] >= 400
     assert payload["status"] in {"ok", "low_confidence"}
+
+
+def test_render_analysis_preview_with_keypoints_and_empty_mask():
+    from app.cv.overlay import render_analysis_preview
+
+    img = Image.new("RGB", (480, 640), color=(210, 195, 185))
+    mask = np.zeros((640, 480), dtype=np.uint8)
+    mask[60:420, 150:330] = 255
+
+    uri = render_analysis_preview(
+        img,
+        mask,
+        hair_type="keriting",
+        hair_type_confidence=0.96,
+        hair_length="panjang",
+        hair_volume="tebal",
+        hair_color="terang",
+        hair_texture="sedang",
+        head_units=2.15,
+        shoulder_ratio=1.68,
+        hair_coverage=0.31,
+        keypoints={
+            "y_head_top": 60,
+            "y_hair_end": 420,
+            "y_shoulder": 270,
+            "cranial_width": 130.0,
+            "head_height_estimate": 169.0,
+            "hair_span_pixels": 360,
+        },
+    )
+    assert uri.startswith("data:image/jpeg;base64,")
+    with Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))) as out:
+        assert out.size[0] >= 440
+        assert out.size[1] > 400
+
+    empty_uri = render_analysis_preview(
+        img,
+        np.zeros((640, 480), dtype=np.uint8),
+        hair_type="lurus",
+        hair_type_confidence=0.81,
+        hair_length="pendek",
+        keypoints=None,
+    )
+    assert empty_uri.startswith("data:image/jpeg;base64,")
 
 
 @pytest.fixture

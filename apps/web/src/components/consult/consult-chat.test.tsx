@@ -32,7 +32,16 @@ describe('ConsultChat', () => {
     expect(photoButton).toBeInTheDocument();
   });
 
-  it('melakukan analisis foto, menampilkan badge konteks dan atribut multi-atribut', async () => {
+  it('melakukan analisis foto, menampilkan preview gambar, badge konteks, dan narasi terformat', async () => {
+    const user = userEvent.setup();
+    const createUrlSpy = vi.fn(() => 'blob:mock-hair-upload');
+    const revokeUrlSpy = vi.fn();
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: createUrlSpy,
+      revokeObjectURL: revokeUrlSpy,
+    });
+
     const analyzeData = {
       hairType: { label: 'lurus', confidence: 0.99 },
       hairLength: { label: 'menengah', confidence: 0.85 },
@@ -44,6 +53,11 @@ describe('ConsultChat', () => {
         health: 'tidak-diketahui',
         riskSigns: { bleach: false, dry: true },
       },
+      geometry: {
+        head_units: 1.52,
+        relative_shoulder_ratio: 1.25,
+      },
+      annotatedImage: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
       status: 'ok',
     };
 
@@ -59,19 +73,26 @@ describe('ConsultChat', () => {
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByText('lurus')).toBeInTheDocument();
-      expect(screen.getByText('menengah')).toBeInTheDocument();
-      expect(screen.getByText('volume: sedang')).toBeInTheDocument();
-      expect(screen.getByText('cokelat')).toBeInTheDocument();
-      expect(screen.getByText('indikasi kering')).toBeInTheDocument();
+      expect(screen.getByText('Volume: Sedang')).toBeInTheDocument();
+      expect(screen.getByText('Warna: Cokelat')).toBeInTheDocument();
+      expect(screen.getByText('Indikasi kering')).toBeInTheDocument();
     });
 
-    expect(
-      screen.getByText(/Analisis foto selesai: jenis rambut lurus, panjang menengah/i),
-    ).toBeInTheDocument();
+    const uploadedThumb = screen.getByAltText('Foto rambut yang diunggah pengguna');
+    expect(uploadedThumb).toHaveAttribute('src', 'blob:mock-hair-upload');
+
+    const annotatedImg = screen.getByAltText('Hasil pemetaan analisis geometri rambut');
+    expect(annotatedImg).toHaveAttribute('src', analyzeData.annotatedImage);
+
+    await user.click(screen.getByRole('tab', { name: 'Foto Asli' }));
+    expect(screen.getByAltText('Foto rambut asli')).toHaveAttribute('src', 'blob:mock-hair-upload');
+
+    expect(screen.getByText(/Rambutmu terlihat lurus/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Analisis foto selesai:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/teridentifikasi/i)).not.toBeInTheDocument();
   });
 
-  it('menangani hasil klasifikasi 3-kelas keriting dengan atribut volume dan tatanan terikat', async () => {
+  it('menangani hasil klasifikasi 3-kelas keriting panjang dengan volume tebal dan tatanan terikat', async () => {
     const analyzeData = {
       hairType: { label: 'keriting', confidence: 0.98 },
       hairLength: { label: 'panjang', confidence: 0.88 },
@@ -83,6 +104,7 @@ describe('ConsultChat', () => {
         health: 'tidak-diketahui',
         riskSigns: { bleach: false, dry: false },
       },
+      annotatedImage: 'data:image/jpeg;base64,/9j/curlyPreview==',
       status: 'ok',
     };
 
@@ -98,15 +120,16 @@ describe('ConsultChat', () => {
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByText('keriting')).toBeInTheDocument();
-      expect(screen.getByText('panjang')).toBeInTheDocument();
-      expect(screen.getByText('volume: tebal')).toBeInTheDocument();
-      expect(screen.getByText('ponytail')).toBeInTheDocument();
+      expect(screen.getByText('Volume: Tebal')).toBeInTheDocument();
+      expect(screen.getByText('Kuncir ekor kuda')).toBeInTheDocument();
     });
 
-    expect(
-      screen.getByText(/Analisis foto selesai: jenis rambut keriting, panjang panjang/i),
-    ).toBeInTheDocument();
+    expect(screen.getByAltText('Hasil pemetaan analisis geometri rambut')).toHaveAttribute(
+      'src',
+      analyzeData.annotatedImage,
+    );
+    expect(screen.queryByText(/panjang panjang/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/melewati punggung tengah/i)).toBeInTheDocument();
   });
 
   it('mempertahankan chat teks, contextId, markdown, dan sumber', async () => {

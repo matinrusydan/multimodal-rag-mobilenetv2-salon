@@ -5,8 +5,20 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Tag } from '@/components/ui/tag';
+import {
+  type SocialLink,
+  salonInfo as defaultSalonInfo,
+  normalizeSocialLinks,
+} from '@/data/salon-info';
 import { adminApi } from '@/lib/admin-api';
+import { invalidateSalonInfoCache } from '@/lib/use-salon-info';
+
+interface EditableSocialLink extends SocialLink {
+  _uid: string;
+}
 
 interface SiteInfo {
   name: string;
@@ -14,22 +26,39 @@ interface SiteInfo {
   address: string;
   phone: string;
   email: string;
+  mapUrl: string;
   mapEmbedUrl: string;
   operatingHours: Array<{ days: string; hours: string }>;
-  socialLinks: Array<{ platform: string; url: string; icon: string }>;
+  socialLinks: EditableSocialLink[];
   stats: Array<{ label: string; value: string }>;
 }
 
+let socialUidCounter = 0;
+
+function withSocialUids(links: SocialLink[]): EditableSocialLink[] {
+  return links.map((item) => ({ ...item, _uid: `social-${++socialUidCounter}` }));
+}
+
+const SOCIAL_ICON_OPTIONS = [
+  { value: 'Instagram', label: 'Instagram' },
+  { value: 'Facebook', label: 'Facebook' },
+  { value: 'TikTok', label: 'TikTok' },
+  { value: 'WhatsApp', label: 'WhatsApp' },
+  { value: 'YouTube', label: 'YouTube' },
+  { value: 'Website', label: 'Website' },
+];
+
 const EMPTY_SITE: SiteInfo = {
-  name: '',
-  tagline: '',
-  address: '',
-  phone: '',
-  email: '',
-  mapEmbedUrl: '',
-  operatingHours: [],
-  socialLinks: [],
-  stats: [],
+  name: defaultSalonInfo.name,
+  tagline: defaultSalonInfo.tagline,
+  address: defaultSalonInfo.address,
+  phone: defaultSalonInfo.phone,
+  email: defaultSalonInfo.email,
+  mapUrl: defaultSalonInfo.mapUrl ?? '',
+  mapEmbedUrl: defaultSalonInfo.mapEmbedUrl,
+  operatingHours: defaultSalonInfo.operatingHours.map((item) => ({ ...item })),
+  socialLinks: withSocialUids(defaultSalonInfo.socialLinks),
+  stats: defaultSalonInfo.stats.map((item) => ({ ...item })),
 };
 
 export function SettingsManager() {
@@ -48,7 +77,14 @@ export function SettingsManager() {
     try {
       const rows = await adminApi.list<{ key: string; value: unknown }>('settings');
       const siteRow = rows.find((r) => r.key === 'site');
-      if (siteRow?.value) setSite({ ...EMPTY_SITE, ...(siteRow.value as SiteInfo) });
+      if (siteRow?.value && typeof siteRow.value === 'object') {
+        const rawSite = siteRow.value as Partial<SiteInfo>;
+        setSite({
+          ...EMPTY_SITE,
+          ...rawSite,
+          socialLinks: withSocialUids(normalizeSocialLinks(rawSite.socialLinks)),
+        });
+      }
       const gem = rows.find((r) => r.key === 'gemini_api_key');
       setGeminiMasked(typeof gem?.value === 'string' ? gem.value : '');
       const ct = rows.find((r) => r.key === 'crawl_targets');
@@ -69,8 +105,19 @@ export function SettingsManager() {
     setSaving(true);
     setError('');
     try {
+      const normalizedSite = {
+        ...site,
+        socialLinks: site.socialLinks
+          .map(({ _uid: _ignored, ...item }) => ({
+            platform: item.platform.trim(),
+            url: item.url.trim(),
+            icon: item.icon || 'Website',
+            isActive: Boolean(item.isActive),
+          }))
+          .filter((item) => item.platform.length > 0 || item.url.length > 0),
+      };
       const entries: Array<{ key: string; value: unknown }> = [
-        { key: 'site', value: site },
+        { key: 'site', value: normalizedSite },
         { key: 'crawl_targets', value: crawlTargets },
       ];
       if (geminiInput.trim()) {
@@ -89,6 +136,7 @@ export function SettingsManager() {
         throw new Error(b?.detail ?? b?.title ?? 'Gagal menyimpan.');
       }
       setGeminiInput('');
+      invalidateSalonInfoCache();
       setNote('Pengaturan disimpan.');
       setTimeout(() => setNote(''), 2500);
       await load();
@@ -97,6 +145,38 @@ export function SettingsManager() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateSocial = (uid: string, patch: Partial<SocialLink>) => {
+    setSite((cur) => ({
+      ...cur,
+      socialLinks: cur.socialLinks.map((item) =>
+        item._uid === uid ? { ...item, ...patch } : item,
+      ),
+    }));
+  };
+
+  const addSocial = () => {
+    setSite((cur) => ({
+      ...cur,
+      socialLinks: [
+        ...cur.socialLinks,
+        {
+          _uid: `social-${++socialUidCounter}`,
+          platform: '',
+          url: '',
+          icon: 'Instagram',
+          isActive: true,
+        },
+      ],
+    }));
+  };
+
+  const removeSocial = (uid: string) => {
+    setSite((cur) => ({
+      ...cur,
+      socialLinks: cur.socialLinks.filter((item) => item._uid !== uid),
+    }));
   };
 
   const addTarget = () => {
@@ -191,13 +271,91 @@ export function SettingsManager() {
           />
         </label>
         <label className="admin-form__field admin-form__field--full">
-          <span>Google Maps Embed URL</span>
+          <span>Google Maps Link</span>
+          <input
+            type="text"
+            value={site.mapUrl}
+            onChange={(e) => setSite({ ...site, mapUrl: e.target.value })}
+            placeholder="https://maps.app.goo.gl/..."
+          />
+        </label>
+        <label className="admin-form__field admin-form__field--full">
+          <span>Google Maps Embed / Koordinat URL</span>
           <input
             type="text"
             value={site.mapEmbedUrl}
             onChange={(e) => setSite({ ...site, mapEmbedUrl: e.target.value })}
           />
         </label>
+      </div>
+
+      <div className="admin-section-row">
+        <div>
+          <h2 className="admin-panel__section-title">Kanal Resmi (Sosial Media)</h2>
+          <p className="muted-text">
+            Atur tautan dan status aktif setiap kanal. Kanal berstatus Nonaktif tidak akan
+            ditampilkan di halaman Kontak maupun Footer.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={addSocial}>
+          <Plus size={16} /> Tambah Kanal
+        </Button>
+      </div>
+
+      <div className="admin-socials">
+        {site.socialLinks.length === 0 ? (
+          <p className="muted-text">
+            Belum ada kanal sosial media. Klik &quot;Tambah Kanal&quot; untuk menambahkan.
+          </p>
+        ) : (
+          site.socialLinks.map((social) => (
+            <div key={social._uid} className="admin-socials__row">
+              <label className="admin-form__field">
+                <span>Platform</span>
+                <input
+                  type="text"
+                  value={social.platform}
+                  onChange={(e) => updateSocial(social._uid, { platform: e.target.value })}
+                  placeholder="mis. Instagram"
+                />
+              </label>
+              <div className="admin-form__field">
+                <span>Ikon</span>
+                <Select
+                  value={social.icon}
+                  onValueChange={(value) => updateSocial(social._uid, { icon: value })}
+                  options={SOCIAL_ICON_OPTIONS}
+                />
+              </div>
+              <label className="admin-form__field">
+                <span>URL</span>
+                <input
+                  type="text"
+                  value={social.url}
+                  onChange={(e) => updateSocial(social._uid, { url: e.target.value })}
+                  placeholder="https://instagram.com/tiensalon"
+                />
+              </label>
+              <div className="admin-form__field admin-socials__status">
+                <span>Status</span>
+                <Switch
+                  checked={social.isActive}
+                  onCheckedChange={(checked) => updateSocial(social._uid, { isActive: checked })}
+                  onLabel="Aktif"
+                  offLabel="Nonaktif"
+                />
+              </div>
+              <button
+                type="button"
+                className="admin-icon-btn admin-icon-btn--danger admin-socials__remove"
+                aria-label={`Hapus kanal ${social.platform || 'baru'}`}
+                onClick={() => removeSocial(social._uid)}
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ))
+        )}
       </div>
 
       <h2 className="admin-panel__section-title">Target Crawler (RAG)</h2>

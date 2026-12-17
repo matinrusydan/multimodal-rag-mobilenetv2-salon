@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-
 from app.config import Settings, settings
 from app.rag import agent_service, openai_compatible, preflight, rag_service
 
@@ -283,7 +282,8 @@ async def test_rag_service_falls_back_to_markdown_when_remote_key_missing(
     )
 
     assert result["_trace"]["generation_status"] == "offline_extracts"
-    assert "education/conditioner-by-hair-type" in result["reply"]
+    assert "Kondisioner sesuai tipe rambut" in result["reply"]
+    assert "education/conditioner-by-hair-type" not in result["reply"]
 
 
 @pytest.mark.asyncio
@@ -307,7 +307,8 @@ async def test_rag_service_falls_back_on_gateway_timeout(monkeypatch, tmp_path) 
     )
 
     assert result["_trace"]["generation_status"] == "llm_error_offline_fallback"
-    assert "education/conditioner-by-hair-type" in result["reply"]
+    assert "Kondisioner sesuai tipe rambut" in result["reply"]
+    assert "education/conditioner-by-hair-type" not in result["reply"]
 
 
 @pytest.mark.asyncio

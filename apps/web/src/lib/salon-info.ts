@@ -1,4 +1,4 @@
-import { type SalonInfo, salonInfo as fallback } from '@/data/salon-info';
+import { type SalonInfo, salonInfo as fallback, normalizeSocialLinks } from '@/data/salon-info';
 
 /**
  * Ambil info salon dari settings publik (DB) via API, dengan fallback ke
@@ -27,13 +27,13 @@ export async function getSalonInfo(): Promise<SalonInfo> {
       address: site.address || fallback.address,
       phone: site.phone || fallback.phone,
       email: site.email || fallback.email,
+      mapUrl: site.mapUrl || fallback.mapUrl,
       mapEmbedUrl: site.mapEmbedUrl || fallback.mapEmbedUrl,
       operatingHours:
         site.operatingHours && site.operatingHours.length > 0
           ? site.operatingHours
           : fallback.operatingHours,
-      socialLinks:
-        site.socialLinks && site.socialLinks.length > 0 ? site.socialLinks : fallback.socialLinks,
+      socialLinks: normalizeSocialLinks(site.socialLinks),
       stats: site.stats && site.stats.length > 0 ? site.stats : fallback.stats,
     };
   } catch {

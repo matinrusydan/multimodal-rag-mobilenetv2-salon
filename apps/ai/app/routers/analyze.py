@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import logging
+from datetime import UTC, datetime
+from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
@@ -15,13 +16,17 @@ ALLOWED_MIMETYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
 @router.post("/analyze")
-async def analyze(image: UploadFile = File(...)) -> dict:
+async def analyze(image: Annotated[UploadFile, File(...)]) -> dict:
     if image.content_type not in ALLOWED_MIMETYPES:
-        raise HTTPException(status_code=400, detail="Format gambar harus JPG, PNG, atau WebP")
+        raise HTTPException(
+            status_code=400, detail="Format gambar harus JPG, PNG, atau WebP"
+        )
 
     buffer = await image.read()
     if not buffer:
-        raise HTTPException(status_code=400, detail="Gambar kosong (file tidak terbaca)")
+        raise HTTPException(
+            status_code=400, detail="Gambar kosong (file tidak terbaca)"
+        )
 
     try:
         from app.cv.hierarchical import run_hierarchical_analysis
@@ -43,7 +48,8 @@ async def analyze(image: UploadFile = File(...)) -> dict:
             "tiedHair": result.get("tiedHair"),
             "hairFeatures": result.get("hairFeatures"),
             "geometry": result.get("geometry"),
-            "analyzedAt": datetime.now(timezone.utc).isoformat(),
+            "annotatedImage": result.get("annotatedImage"),
+            "analyzedAt": datetime.now(UTC).isoformat(),
             "status": result.get("status", "ok"),
         }
     }

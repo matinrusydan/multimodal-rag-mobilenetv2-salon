@@ -20,8 +20,21 @@ export const AnalyzeResponseSchema = z.object({
       method: z.string().nullable().optional(),
       hair_coverage: z.number().nullable().optional(),
       probabilities: z.record(z.number()).optional(),
+      keypoints: z
+        .object({
+          y_head_top: z.number().nullable().optional(),
+          y_hair_end: z.number().nullable().optional(),
+          y_shoulder: z.number().nullable().optional(),
+          cranial_width: z.number().nullable().optional(),
+          head_height_estimate: z.number().nullable().optional(),
+          hair_span_pixels: z.number().nullable().optional(),
+        })
+        .nullable()
+        .optional(),
+      orig_size: z.tuple([z.number(), z.number()]).nullable().optional(),
     })
     .optional(),
+  annotatedImage: z.string().nullable().optional(),
   analyzedAt: z.string(),
   status: z.enum(['ok', 'low_confidence']).default('ok'),
 });

@@ -1,10 +1,11 @@
 'use client';
 
-import { AtSign, MessageCircle, Music2 } from 'lucide-react';
+import { AtSign, Globe, MessageCircle, Music2, Play } from 'lucide-react';
 import Link from 'next/link';
 
 import { BrandLogo } from '@/components/brand/brand-logo';
 import { Button } from '@/components/ui/button';
+import { getActiveSocialLinks } from '@/data/salon-info';
 import { services } from '@/data/services';
 import { useSalonInfo } from '@/lib/use-salon-info';
 import { cn } from '@/lib/utils';
@@ -25,14 +26,17 @@ type SiteFooterProps = {
 
 const socialIcons = {
   Instagram: AtSign,
-  Facebook: AtSign,
+  Facebook: Globe,
   TikTok: Music2,
   WhatsApp: MessageCircle,
+  YouTube: Play,
+  Website: Globe,
 };
 
 export function SiteFooter({ className }: SiteFooterProps) {
   const salonInfo = useSalonInfo();
   const serviceLinks = services.slice(0, 4);
+  const activeSocialLinks = getActiveSocialLinks(salonInfo.socialLinks);
 
   return (
     <footer className={cn('site-footer', className)}>
@@ -75,17 +79,25 @@ export function SiteFooter({ className }: SiteFooterProps) {
             </p>
           ))}
         </div>
-        <div className="site-footer__socials">
-          {salonInfo.socialLinks.map((social) => {
-            const Icon = socialIcons[social.icon as keyof typeof socialIcons];
+        {activeSocialLinks.length > 0 ? (
+          <div className="site-footer__socials">
+            {activeSocialLinks.map((social) => {
+              const Icon = socialIcons[social.icon as keyof typeof socialIcons] ?? Globe;
 
-            return (
-              <a key={social.platform} href={social.url} aria-label={social.platform}>
-                {Icon ? <Icon size={18} /> : social.platform}
-              </a>
-            );
-          })}
-        </div>
+              return (
+                <a
+                  key={`${social.platform}-${social.url}`}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.platform}
+                >
+                  <Icon size={18} />
+                </a>
+              );
+            })}
+          </div>
+        ) : null}
         <p className="site-footer__copyright">© 2025 TIEN SALON. All rights reserved.</p>
       </div>
     </footer>

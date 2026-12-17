@@ -121,6 +121,18 @@ async def reingest(x_internal_token: str | None = Header(default=None)) -> dict:
     return {"data": {"files": len(summaries), "summaries": summaries}}
 
 
+@router.post("/settings/invalidate")
+async def invalidate_settings_cache(
+    x_internal_token: str | None = Header(default=None),
+) -> dict:
+    """Bersihkan cache settings_loader setelah admin mengubah pengaturan."""
+    _check_token(x_internal_token)
+    from app.settings_loader import invalidate
+
+    invalidate()
+    return {"data": {"invalidated": True}}
+
+
 class CrawlRequest(BaseModel):
     targets: list[str] = Field(default_factory=list)
     reingest: bool = True

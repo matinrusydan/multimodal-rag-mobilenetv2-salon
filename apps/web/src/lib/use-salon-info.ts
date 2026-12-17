@@ -2,9 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
-import { type SalonInfo, salonInfo as fallback } from '@/data/salon-info';
+import { type SalonInfo, salonInfo as fallback, normalizeSocialLinks } from '@/data/salon-info';
 
 let cache: SalonInfo | null = null;
+
+export function invalidateSalonInfoCache(): void {
+  cache = null;
+}
 
 /**
  * Hook client: ambil info salon dari `/api/settings/public` sekali (cache modul),
@@ -17,8 +21,8 @@ export function useSalonInfo(): SalonInfo {
     if (cache) return;
     let cancelled = false;
     fetch('/api/settings/public', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((body: { data?: { site?: Partial<SalonInfo> | null } }) => {
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { data?: { site?: Partial<SalonInfo> | null } } | null) => {
         if (cancelled) return;
         const site = body?.data?.site;
         if (!site) return;
@@ -28,15 +32,13 @@ export function useSalonInfo(): SalonInfo {
           address: site.address || fallback.address,
           phone: site.phone || fallback.phone,
           email: site.email || fallback.email,
+          mapUrl: site.mapUrl || fallback.mapUrl,
           mapEmbedUrl: site.mapEmbedUrl || fallback.mapEmbedUrl,
           operatingHours:
             site.operatingHours && site.operatingHours.length > 0
               ? site.operatingHours
               : fallback.operatingHours,
-          socialLinks:
-            site.socialLinks && site.socialLinks.length > 0
-              ? site.socialLinks
-              : fallback.socialLinks,
+          socialLinks: normalizeSocialLinks(site.socialLinks),
           stats: site.stats && site.stats.length > 0 ? site.stats : fallback.stats,
         };
         cache = merged;

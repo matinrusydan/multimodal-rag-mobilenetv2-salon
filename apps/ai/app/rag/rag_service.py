@@ -10,16 +10,16 @@ import os
 import re
 import time
 from dataclasses import replace
-from typing import Optional
+from pathlib import Path
 
 from app.config import settings
+from app.rag.context_selection import context_records
+from app.rag.corpus_loader import load_corpus
 from app.rag.embedding import embed
 from app.rag.prompt_builder import build_prompt, context_snippets
-from app.rag.context_selection import context_records
 from app.rag.retriever import RetrievedDoc, retriever
 from app.rag.web_fallback import live_crawl_docs, needs_web_fallback
 from app.settings_loader import gemini_api_key
-from app.rag.corpus_loader import load_corpus
 
 logger = logging.getLogger(__name__)
 
@@ -93,13 +93,50 @@ def _mark_cooldown(model: str, seconds: float | None = None) -> None:
     _MODEL_COOLDOWN[model] = time.monotonic() + (seconds or _COOLDOWN_SECONDS)
 
 
+def _human_doc_title(doc: RetrievedDoc) -> str:
+    """Return a client-friendly Indonesian heading without leaking internal paths."""
+    section = " ".join((doc.section or "").split()).strip()
+    if section:
+        return section
+
+    meta = doc.metadata or {}
+    meta_title = " ".join(str(meta.get("title") or "").split()).strip()
+    if meta_title:
+        return meta_title
+
+    raw_file = (doc.file or "").strip()
+    raw_file = raw_file.removeprefix("web:")
+    stem = Path(raw_file).stem
+    for prefix in ("crawled-", "education-", "services."):
+        if stem.lower().startswith(prefix):
+            stem = stem[len(prefix) :]
+    cleaned = " ".join(re.split(r"[-_./]+", stem)).strip()
+    return cleaned.capitalize() if cleaned else "Panduan perawatan rambut"
+
+
+def _clean_excerpt(text: str, max_len: int = 240) -> str:
+    """Collapse whitespace and trim excerpts cleanly at sentence or word boundaries."""
+    cleaned = " ".join((text or "").split()).strip()
+    if len(cleaned) <= max_len:
+        return cleaned
+
+    window = cleaned[:max_len]
+    for punct in (". ", "! ", "? "):
+        idx = window.rfind(punct)
+        if idx >= max_len // 2:
+            return window[: idx + 1].strip()
+
+    cut = window.rsplit(" ", 1)[0].rstrip(",;:- ")
+    return f"{cut}..." if cut else f"{window.rstrip()}..."
+
+
 class RagService:
     def __init__(self) -> None:
         self.top_k = settings.rag_top_k
 
     @staticmethod
     def _ctx_hash(
-        query: str, doc_ids: list[str], hair_context: Optional[dict], context_spans=None
+        query: str, doc_ids: list[str], hair_context: dict | None, context_spans=None
     ) -> str:
         identity = {"query": query, "hairContext": hair_context, "docIds": doc_ids}
         if context_spans is not None:
@@ -109,15 +146,32 @@ class RagService:
 
     @staticmethod
     def _fallback_reply(query: str, docs: list[RetrievedDoc]) -> str:
-        lines = []
-        for i, d in enumerate(docs[:5]):
-            source = d.file.replace(".md", "")
-            section = f" — {d.section}" if d.section else ""
-            snippet = " ".join((d.snippet or "").split())[:240]
-            lines.append(f"{i + 1}. {source}{section}\n   {snippet}")
+        lines: list[str] = []
+        seen: set[tuple[str, str]] = set()
+        for doc in docs[:5]:
+            title = _human_doc_title(doc)
+            excerpt = _clean_excerpt(doc.snippet or "")
+            key = (title.casefold(), excerpt.casefold())
+            if key in seen or (not title and not excerpt):
+                continue
+            seen.add(key)
+            if title and excerpt:
+                lines.append(f"- {title}: {excerpt}")
+            else:
+                lines.append(f"- {title or excerpt}")
+
+        if not lines:
+            return (
+                "Ringkasan jawaban otomatis sedang terkendala sementara. "
+                "Silakan ulangi pertanyaanmu beberapa saat lagi atau konfirmasi langsung dengan stylist TIEN SALON."
+            )
+
         return (
-            f'Penyusunan jawaban otomatis sedang tidak tersedia. Berikut kutipan sumber yang berhasil ditemukan untuk "{query}":\n\n'
+            "Ringkasan jawaban otomatis sedang terkendala sementara. "
+            "Berikut panduan perawatan relevan yang dapat dijadikan acuan awal:\n\n"
             + "\n".join(lines)
+            + "\n\nJika kamu ingin rekomendasi layanan yang lebih spesifik sesuai kondisi rambutmu, "
+            "silakan konfirmasi langsung dengan stylist TIEN SALON."
         )
 
     async def _call_one(
@@ -134,7 +188,7 @@ class RagService:
         return model, extract_text(response)
 
     async def _call_gemini(
-        self, messages: list[dict], model_override: Optional[str] = None
+        self, messages: list[dict], model_override: str | None = None
     ) -> str:
         from google import genai
 
@@ -168,27 +222,27 @@ class RagService:
         PER_MODEL_TIMEOUT = float(os.getenv("AI_LLM_TIMEOUT_SECONDS", "35"))
         race = ready[:5]
 
-        tasks = [
-            asyncio.create_task(
-                asyncio.wait_for(
-                    self._call_one(client, m, system_prompt, contents),
+        async def _guarded(model_name: str) -> tuple[str, str | None, Exception | None]:
+            try:
+                winner, text = await asyncio.wait_for(
+                    self._call_one(client, model_name, system_prompt, contents),
                     timeout=PER_MODEL_TIMEOUT,
                 )
-            )
-            for m in race
-        ]
+                return winner, text, None
+            except Exception as exc:  # noqa: BLE001
+                return model_name, None, exc
+
+        tasks = [asyncio.create_task(_guarded(m)) for m in race]
 
         last_exc: Exception | None = None
         try:
             for coro in asyncio.as_completed(tasks):
-                try:
-                    model, text = await coro
-                    if text:
-                        winner = model
-                        if winner != settings.llm_model:
-                            logger.info("LLM fallback dipakai (race): %s", winner)
-                        return text
-                except Exception as exc:  # noqa: PERF203
+                model_name, text, exc = await coro
+                if exc is None and text:
+                    if model_name != settings.llm_model:
+                        logger.info("LLM fallback dipakai (race): %s", model_name)
+                    return text
+                if exc is not None:
                     last_exc = exc
                     msg = str(exc)
                     is_quota = any(t in msg for t in ("429", "RESOURCE_EXHAUSTED"))
@@ -198,10 +252,11 @@ class RagService:
                         m = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+)", msg)
                         if m:
                             wait = max(float(m.group(1)), 30.0)
-                        _mark_cooldown("gemini", wait)
+                        _mark_cooldown(model_name, wait)
                     logger.warning(
-                        "LLM gagal [%s]: %s",
+                        "LLM gagal [%s] model=%s: %s",
                         "quota" if is_quota else ("retriable" if is_5xx else "fatal"),
+                        model_name,
                         msg[:120],
                     )
         finally:
@@ -216,13 +271,13 @@ class RagService:
     async def answer(
         self,
         query: str,
-        hair_context: Optional[dict] = None,
-        hair_features: Optional[dict] = None,
+        hair_context: dict | None = None,
+        hair_features: dict | None = None,
         *,
         include_trace: bool = False,
-        allow_web: Optional[bool] = None,
+        allow_web: bool | None = None,
         strict_embedding: bool = False,
-        generation_model: Optional[str] = None,
+        generation_model: str | None = None,
         live_services: bool = False,
     ) -> dict:
         from app.rag.scope_policy import scope_policy
@@ -350,17 +405,17 @@ class RagService:
             if care_question:
                 # Resolve the explicit business part without assuming a care product.
                 facts = []
-                if re.search(r"\b(harga|biaya|tarif)\b", query, re.I):
+                if re.search(r"\b(harga|biaya|tarif)\b", query, re.IGNORECASE):
                     facts.append("harga")
-                if re.search(r"\b(durasi|menit)\b", query, re.I):
+                if re.search(r"\b(durasi|menit)\b", query, re.IGNORECASE):
                     facts.append("durasi")
                 modifiers = []
-                if re.search(r"promo|diskon", query, re.I):
+                if re.search(r"promo|diskon", query, re.IGNORECASE):
                     modifiers.append("promo diskon")
                 if re.search(
                     r"riwayat|histori|kemarin|sebelumnya|bulan lalu|minggu lalu|harga lama",
                     query,
-                    re.I,
+                    re.IGNORECASE,
                 ):
                     modifiers.append("riwayat harga")
                 business = (
