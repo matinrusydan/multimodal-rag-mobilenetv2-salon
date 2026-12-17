@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
+export function getBackendUrl(): string {
+  return (process.env.BACKEND_URL ?? 'http://127.0.0.1:4000').replace(/\/+$/, '');
+}
 
 export class ApiError extends Error {
   constructor(
@@ -50,7 +52,7 @@ export async function backendRequest<T>(path: string, init: BackendInit = {}): P
   }
 
   try {
-    const res = await fetch(`${BACKEND_URL}/api${path}`, {
+    const res = await fetch(`${getBackendUrl()}/api${path}`, {
       ...requestInit,
       signal,
       headers,
@@ -79,16 +81,16 @@ export async function backendRequest<T>(path: string, init: BackendInit = {}): P
 }
 
 export function routeError(error: unknown) {
-  error = normalizeTimeout(error);
-  if (error instanceof ApiError) {
+  const resolved = normalizeTimeout(error);
+  if (resolved instanceof ApiError) {
     return NextResponse.json(
       {
-        type: `about:blank#${error.status}`,
-        title: error.message,
-        status: error.status,
-        detail: error.detail,
+        type: `about:blank#${resolved.status}`,
+        title: resolved.message,
+        status: resolved.status,
+        detail: resolved.detail,
       },
-      { status: error.status, headers: { 'content-type': 'application/problem+json' } },
+      { status: resolved.status, headers: { 'content-type': 'application/problem+json' } },
     );
   }
   return NextResponse.json(

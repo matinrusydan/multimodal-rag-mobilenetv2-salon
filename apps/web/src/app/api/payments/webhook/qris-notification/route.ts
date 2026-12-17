@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
+import { getBackendUrl } from '@/lib/backend';
 
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   const secret = request.headers.get('x-webhook-secret') ?? '';
   const search = request.nextUrl.search ?? '';
 
-  const res = await fetch(`${BACKEND_URL}/api/payments/webhook/qris-notification${search}`, {
+  const res = await fetch(`${getBackendUrl()}/api/payments/webhook/qris-notification${search}`, {
     method: 'POST',
     headers: {
       'content-type': contentType,

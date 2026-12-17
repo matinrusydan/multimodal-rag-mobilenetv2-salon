@@ -83,14 +83,16 @@ async def check(check_catalog=False):
     elif settings.ai_llm_provider == "openai_compatible":
         from app.rag import openai_compatible
 
+        cfg = openai_compatible.effective_config()
         available = openai_compatible.available()
         record(
             "generation_configuration",
             available,
             provider="openai_compatible",
-            base_url_configured=bool(settings.openai_base_url),
-            model_configured=bool(settings.openai_model),
-            api_key_configured=bool(settings.openai_api_key),
+            base_url_configured=bool(cfg["base_url"]),
+            model_configured=bool(cfg["resolved_model"]),
+            model_prefix_configured=bool(cfg["model_prefix"]),
+            api_key_configured=bool(cfg["api_key"]),
             provider_verified=False,
             inference_status="not_tested_no_model_call",
         )

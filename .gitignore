@@ -38,6 +38,7 @@ Thumbs.db
 
 # ChromaDB (generated)
 chroma_db/
+apps/ai/cv_runtime/
 
 # Model weights (large files, simpan terpisah)
 apps/api/cv/weights/*.pth

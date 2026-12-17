@@ -65,6 +65,27 @@ describe('/api/analyze', () => {
       detail: 'Gambar wajib diunggah.',
     });
   });
+
+  it('menolak gambar melebihi 4 MB dengan status 413', async () => {
+    const { POST } = await import('./analyze/route');
+    const formData = new FormData();
+    const oversized = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'huge.jpg', {
+      type: 'image/jpeg',
+    });
+    formData.append('image', oversized);
+
+    const request = new NextRequest('https://web.example.test/api/analyze', {
+      method: 'POST',
+      body: formData,
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({
+      title: 'Ukuran gambar terlalu besar',
+      detail: 'Ukuran gambar maksimal 4 MB.',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('/api/chat', () => {

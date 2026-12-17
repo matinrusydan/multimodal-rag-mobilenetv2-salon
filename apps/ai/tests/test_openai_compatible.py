@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from app import settings_loader
 from app.config import Settings, settings
 from app.rag import agent_service, openai_compatible, preflight, rag_service
 
@@ -383,3 +384,115 @@ async def test_agent_service_runs_openai_compatible_tool_call(monkeypatch) -> No
     assert res["reply"] == "Saat ini tersedia 6 layanan aktif."
     assert len(res["toolTrace"]) == 1
     assert res["toolTrace"][0]["tool"] == "get_services_summary"
+
+
+@pytest.mark.asyncio
+async def test_resolve_model_name_applies_prefix_without_duplication(
+    monkeypatch,
+) -> None:
+    assert openai_compatible.normalize_prefix(" /oc-prod/ ") == "oc-prod"
+    assert (
+        openai_compatible.resolve_model_name("gpt-4o-mini", "oc-prod")
+        == "oc-prod/gpt-4o-mini"
+    )
+    assert (
+        openai_compatible.resolve_model_name("oc-prod/gpt-4o-mini", "oc-prod")
+        == "oc-prod/gpt-4o-mini"
+    )
+    assert openai_compatible.resolve_model_name("gpt-4o-mini", "") == "gpt-4o-mini"
+
+    monkeypatch.setattr(settings, "openai_base_url", "https://gateway.example.test/v1")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-prefix-test")
+    monkeypatch.setattr(settings, "openai_model_prefix", "oc-prod")
+    monkeypatch.setattr(settings, "openai_model", "gpt-4o-mini")
+
+    captured: dict = {}
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        captured["json"] = json
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {"content": "Halo!"}}]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    reply = await openai_compatible.generate(
+        [{"role": "user", "content": "Tes prefix"}]
+    )
+    assert reply == "Halo!"
+    assert captured["json"]["model"] == "oc-prod/gpt-4o-mini"
+
+
+def test_effective_config_prefers_db_override_and_falls_back_to_env(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "openai_base_url", "https://env.example.test/v1")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-env")
+    monkeypatch.setattr(settings, "openai_model_prefix", "env-prefix")
+    monkeypatch.setattr(settings, "openai_model", "env-model")
+
+    monkeypatch.setattr(settings_loader, "openai_compatible_config", lambda: None)
+    env_cfg = openai_compatible.effective_config()
+    assert env_cfg == {
+        "base_url": "https://env.example.test/v1",
+        "api_key": "sk-env",
+        "model_prefix": "env-prefix",
+        "model": "env-model",
+        "resolved_model": "env-prefix/env-model",
+    }
+
+    monkeypatch.setattr(
+        settings_loader,
+        "openai_compatible_config",
+        lambda: {
+            "base_url": "https://db.example.test/v1",
+            "api_key": "sk-db-secret",
+            "model_prefix": "xr",
+            "model": "claude-sonnet-4",
+        },
+    )
+    db_cfg = openai_compatible.effective_config()
+    assert db_cfg["resolved_model"] == "xr/claude-sonnet-4"
+    assert db_cfg["api_key"] == "sk-db-secret"
+
+    monkeypatch.setattr(
+        settings_loader,
+        "openai_compatible_config",
+        lambda: {
+            "base_url": "https://openrouter.ai/api/v1",
+            "api_key": "sk-or",
+            "model_prefix": "",
+            "model": "openai/gpt-4o-mini",
+        },
+    )
+    cleared_prefix_cfg = openai_compatible.effective_config()
+    assert cleared_prefix_cfg["model_prefix"] == ""
+    assert cleared_prefix_cfg["resolved_model"] == "openai/gpt-4o-mini"
+
+
+@pytest.mark.asyncio
+async def test_preflight_reports_prefix_and_db_override_without_leaking_key(
+    monkeypatch, tmp_path
+) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        settings_loader,
+        "openai_compatible_config",
+        lambda: {
+            "base_url": "https://xrouter.example.test/v1",
+            "api_key": "sk-db-never-leak-this",
+            "model_prefix": "xr-prod",
+            "model": "gpt-4o-mini",
+        },
+    )
+
+    report = await preflight.check(check_catalog=False)
+    checks = {item["name"]: item for item in report["checks"]}
+    gen = checks["generation_configuration"]
+
+    assert gen["ok"] is True
+    assert gen["base_url_configured"] is True
+    assert gen["model_configured"] is True
+    assert gen["model_prefix_configured"] is True
+    assert gen["api_key_configured"] is True
+    assert "sk-db-never-leak-this" not in json.dumps(report)

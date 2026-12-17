@@ -9,7 +9,7 @@ import { type SalonInfo, salonInfo as fallback, normalizeSocialLinks } from '@/d
  * akan diisi dari fallback agar tidak menampilkan data kosong.
  */
 export async function getSalonInfo(): Promise<SalonInfo> {
-  const baseUrl = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
+  const baseUrl = (process.env.BACKEND_URL ?? 'http://127.0.0.1:4000').replace(/\/+$/, '');
   try {
     const res = await fetch(`${baseUrl}/api/settings/public`, {
       cache: 'no-store',

@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from typing import Any
 
 import httpx
 
@@ -16,7 +17,7 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-_CACHE: dict[str, tuple[float, str | None]] = {}
+_CACHE: dict[str, tuple[float, Any]] = {}
 _TTL = 60.0  # detik
 
 
@@ -44,18 +45,23 @@ def gemini_api_key() -> str | None:
     if cached and now - cached[0] < _TTL:
         return cached[1]
 
-    key = _fetch_gemini_key() or os.getenv("GEMINI_API_KEY") or settings.gemini_api_key or None
+    key = (
+        _fetch_gemini_key()
+        or os.getenv("GEMINI_API_KEY")
+        or settings.gemini_api_key
+        or None
+    )
     _CACHE["gemini"] = (now, key)
     return key
 
 
-def _fetch_setting(key: str) -> object | None:
+def _fetch_setting(key: str, *, timeout: float = 8.0) -> object | None:
     url = f"{settings.api_base_url.rstrip('/')}/api/settings/internal/{key}"
     headers: dict[str, str] = {"Accept": "application/json"}
     if settings.agent_internal_token:
         headers["X-Internal-Token"] = settings.agent_internal_token
     try:
-        res = httpx.get(url, headers=headers, timeout=8)
+        res = httpx.get(url, headers=headers, timeout=timeout)
         if res.status_code >= 400:
             return None
         data = res.json().get("data") or {}
@@ -63,6 +69,41 @@ def _fetch_setting(key: str) -> object | None:
     except Exception as exc:
         logger.debug("gagal ambil setting %s dari API: %s", key, exc)
         return None
+
+
+def openai_compatible_config() -> dict[str, str] | None:
+    """Ambil override gateway OpenAI-compatible dari DB admin dengan cache singkat."""
+    if (
+        os.getenv("PYTEST_CURRENT_TEST")
+        and os.getenv("ALLOW_SETTINGS_LOADER_IN_TESTS") != "1"
+    ):
+        return None
+
+    now = time.monotonic()
+    cached = _CACHE.get("openai_compatible")
+    if cached and now - cached[0] < _TTL:
+        return dict(cached[1]) if isinstance(cached[1], dict) else None
+
+    if not settings.agent_internal_token:
+        return None
+
+    value = _fetch_setting("openai_compatible", timeout=2.5)
+    parsed: dict[str, str] | None = None
+    if isinstance(value, dict):
+        parsed = {
+            "base_url": str(value.get("baseUrl") or value.get("base_url") or "")
+            .strip()
+            .rstrip("/"),
+            "api_key": str(value.get("apiKey") or value.get("api_key") or "").strip(),
+            "model_prefix": str(
+                value.get("modelPrefix") or value.get("model_prefix") or ""
+            )
+            .strip()
+            .strip("/"),
+            "model": str(value.get("model") or "").strip(),
+        }
+    _CACHE["openai_compatible"] = (now, parsed)
+    return dict(parsed) if parsed is not None else None
 
 
 def crawl_targets() -> list[str]:
@@ -85,3 +126,4 @@ def crawl_targets() -> list[str]:
 def invalidate() -> None:
     _CACHE.pop("gemini", None)
     _CACHE.pop("crawl_targets", None)
+    _CACHE.pop("openai_compatible", None)

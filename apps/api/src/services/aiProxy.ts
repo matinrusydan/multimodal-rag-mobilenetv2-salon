@@ -14,7 +14,8 @@ export async function requestAi(
   let outcome = 'network';
 
   try {
-    const res = await fetch(`${env.AI_URL}/ai${path}`, {
+    const aiBase = env.AI_URL.replace(/\/+$/, '');
+    const res = await fetch(`${aiBase}/ai${path}`, {
       ...options,
       signal,
       // Never forward the internal token to a redirect destination.

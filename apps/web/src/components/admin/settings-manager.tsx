@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { Plug, Plus, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,37 @@ interface SiteInfo {
   stats: Array<{ label: string; value: string }>;
 }
 
+interface OpenAICompatibleSettingValue {
+  baseUrl?: string;
+  apiKey?: string;
+  hasApiKey?: boolean;
+  modelPrefix?: string;
+  model?: string;
+}
+
+interface OpenAICompatibleTestResult {
+  valid: boolean;
+  method: 'models' | 'chat' | 'validation';
+  latencyMs: number;
+  resolvedModel: string;
+  modelCount?: number;
+  models?: string[];
+  error?: string;
+}
+
+function normalizeModelPrefix(raw: string): string {
+  return raw.trim().replace(/^\/+|\/+$/g, '');
+}
+
+function computeResolvedModel(prefix: string, model: string): string {
+  const cleanPrefix = normalizeModelPrefix(prefix);
+  const cleanModel = model.trim().replace(/^\/+/, '');
+  if (!cleanModel) return '';
+  if (!cleanPrefix) return cleanModel;
+  if (cleanModel.startsWith(`${cleanPrefix}/`)) return cleanModel;
+  return `${cleanPrefix}/${cleanModel}`;
+}
+
 let socialUidCounter = 0;
 
 function withSocialUids(links: SocialLink[]): EditableSocialLink[] {
@@ -63,6 +94,15 @@ const EMPTY_SITE: SiteInfo = {
 
 export function SettingsManager() {
   const [site, setSite] = useState<SiteInfo>(EMPTY_SITE);
+  const [openaiBaseUrl, setOpenaiBaseUrl] = useState('');
+  const [openaiApiKeyMasked, setOpenaiApiKeyMasked] = useState('');
+  const [openaiApiKeyInput, setOpenaiApiKeyInput] = useState('');
+  const [openaiHasApiKey, setOpenaiHasApiKey] = useState(false);
+  const [openaiClearApiKey, setOpenaiClearApiKey] = useState(false);
+  const [openaiModelPrefix, setOpenaiModelPrefix] = useState('');
+  const [openaiModel, setOpenaiModel] = useState('');
+  const [testingOpenai, setTestingOpenai] = useState(false);
+  const [openaiTestResult, setOpenaiTestResult] = useState<OpenAICompatibleTestResult | null>(null);
   const [geminiMasked, setGeminiMasked] = useState('');
   const [geminiInput, setGeminiInput] = useState('');
   const [crawlTargets, setCrawlTargets] = useState<string[]>([]);
@@ -72,6 +112,8 @@ export function SettingsManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+
+  const resolvedOpenaiModel = computeResolvedModel(openaiModelPrefix, openaiModel);
 
   const load = useCallback(async () => {
     try {
@@ -84,6 +126,15 @@ export function SettingsManager() {
           ...rawSite,
           socialLinks: withSocialUids(normalizeSocialLinks(rawSite.socialLinks)),
         });
+      }
+      const oaRow = rows.find((r) => r.key === 'openai_compatible');
+      if (oaRow?.value && typeof oaRow.value === 'object') {
+        const oa = oaRow.value as OpenAICompatibleSettingValue;
+        setOpenaiBaseUrl(typeof oa.baseUrl === 'string' ? oa.baseUrl : '');
+        setOpenaiApiKeyMasked(typeof oa.apiKey === 'string' ? oa.apiKey : '');
+        setOpenaiHasApiKey(Boolean(oa.hasApiKey));
+        setOpenaiModelPrefix(typeof oa.modelPrefix === 'string' ? oa.modelPrefix : '');
+        setOpenaiModel(typeof oa.model === 'string' ? oa.model : '');
       }
       const gem = rows.find((r) => r.key === 'gemini_api_key');
       setGeminiMasked(typeof gem?.value === 'string' ? gem.value : '');
@@ -119,6 +170,16 @@ export function SettingsManager() {
       const entries: Array<{ key: string; value: unknown }> = [
         { key: 'site', value: normalizedSite },
         { key: 'crawl_targets', value: crawlTargets },
+        {
+          key: 'openai_compatible',
+          value: {
+            baseUrl: openaiBaseUrl.trim(),
+            apiKey: openaiApiKeyInput.trim() || openaiApiKeyMasked,
+            modelPrefix: openaiModelPrefix.trim(),
+            model: openaiModel.trim(),
+            ...(openaiClearApiKey ? { clearApiKey: true } : {}),
+          },
+        },
       ];
       if (geminiInput.trim()) {
         entries.push({ key: 'gemini_api_key', value: geminiInput.trim() });
@@ -135,6 +196,8 @@ export function SettingsManager() {
         } | null;
         throw new Error(b?.detail ?? b?.title ?? 'Gagal menyimpan.');
       }
+      setOpenaiApiKeyInput('');
+      setOpenaiClearApiKey(false);
       setGeminiInput('');
       invalidateSalonInfoCache();
       setNote('Pengaturan disimpan.');
@@ -211,6 +274,53 @@ export function SettingsManager() {
     } finally {
       setCrawling(false);
     }
+  };
+
+  const testOpenaiConnection = async (testInference = false) => {
+    setTestingOpenai(true);
+    setOpenaiTestResult(null);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/settings/openai-compatible/test', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          baseUrl: openaiBaseUrl.trim(),
+          apiKey: openaiApiKeyInput.trim() || undefined,
+          modelPrefix: openaiModelPrefix.trim(),
+          model: openaiModel.trim(),
+          testInference,
+        }),
+      });
+      const b = (await res.json().catch(() => null)) as {
+        data?: OpenAICompatibleTestResult;
+        detail?: string;
+        title?: string;
+      } | null;
+      if (!res.ok || !b?.data) {
+        throw new Error(b?.detail ?? b?.title ?? 'Uji koneksi gagal.');
+      }
+      setOpenaiTestResult(b.data);
+    } catch (e) {
+      setOpenaiTestResult({
+        valid: false,
+        method: 'validation',
+        latencyMs: 0,
+        resolvedModel: resolvedOpenaiModel,
+        error: (e as Error).message,
+      });
+    } finally {
+      setTestingOpenai(false);
+    }
+  };
+
+  const applyDiscoveredModel = (rawModelId: string) => {
+    const cleanPrefix = normalizeModelPrefix(openaiModelPrefix);
+    if (cleanPrefix && rawModelId.startsWith(`${cleanPrefix}/`)) {
+      setOpenaiModel(rawModelId.slice(cleanPrefix.length + 1));
+      return;
+    }
+    setOpenaiModel(rawModelId);
   };
 
   if (loading) return <LoadingSpinner label="Memuat pengaturan..." />;
@@ -412,6 +522,196 @@ export function SettingsManager() {
           </div>
         </div>
       </div>
+
+      <h2 className="admin-panel__section-title">
+        OpenAI-Compatible LLM (x-router / 9router / OpenRouter)
+      </h2>
+      <p className="muted-text">
+        Konfigurasi gateway LLM produksi. Nilai Base URL, API Key, Prefix, dan Model ID disimpan di
+        database dan dibaca otomatis oleh brain engine (apps/ai).
+      </p>
+      <div className="admin-form">
+        <label className="admin-form__field admin-form__field--full">
+          <span>Base URL</span>
+          <input
+            type="text"
+            value={openaiBaseUrl}
+            onChange={(e) => setOpenaiBaseUrl(e.target.value)}
+            placeholder="https://openrouter.ai/api/v1"
+          />
+        </label>
+        <div className="admin-form__field admin-form__field--full">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.5rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--salon-ink)' }}>
+              API Key (saat ini:{' '}
+              {openaiClearApiKey ? (
+                <Tag tone="slate">akan dikosongkan</Tag>
+              ) : openaiHasApiKey ? (
+                <Tag tone="green">{openaiApiKeyMasked || 'tersimpan'}</Tag>
+              ) : (
+                <Tag tone="slate">kosong / opsional lokal</Tag>
+              )}
+              )
+            </span>
+            {openaiHasApiKey && !openaiClearApiKey ? (
+              <button
+                type="button"
+                className="text-xs text-red-600 hover:underline"
+                onClick={() => {
+                  setOpenaiClearApiKey(true);
+                  setOpenaiApiKeyInput('');
+                }}
+              >
+                Hapus API Key
+              </button>
+            ) : null}
+          </div>
+          <input
+            type="password"
+            value={openaiApiKeyInput}
+            onChange={(e) => {
+              setOpenaiApiKeyInput(e.target.value);
+              if (e.target.value) setOpenaiClearApiKey(false);
+            }}
+            placeholder="Isi untuk mengganti (kosongkan bila tidak diubah)"
+          />
+        </div>
+        <label className="admin-form__field">
+          <span>Model Prefix</span>
+          <input
+            type="text"
+            value={openaiModelPrefix}
+            onChange={(e) => setOpenaiModelPrefix(e.target.value)}
+            placeholder="mis. oc-prod"
+          />
+        </label>
+        <label className="admin-form__field">
+          <span>Model ID</span>
+          <input
+            type="text"
+            value={openaiModel}
+            onChange={(e) => setOpenaiModel(e.target.value)}
+            placeholder="mis. gpt-4o-mini"
+          />
+        </label>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          marginTop: '0.75rem',
+          marginBottom: '0.75rem',
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+          <span className="muted-text" style={{ fontSize: '0.82rem' }}>
+            Model efektif:{' '}
+          </span>
+          {resolvedOpenaiModel ? (
+            <Tag tone="blue">{resolvedOpenaiModel}</Tag>
+          ) : (
+            <Tag tone="slate">belum diisi</Tag>
+          )}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void testOpenaiConnection(false)}
+            disabled={testingOpenai || !openaiBaseUrl.trim()}
+          >
+            <Plug size={15} /> {testingOpenai ? 'Menguji...' : 'Test Koneksi (/models)'}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void testOpenaiConnection(true)}
+            disabled={testingOpenai || !openaiBaseUrl.trim() || !resolvedOpenaiModel}
+          >
+            <Sparkles size={15} /> {testingOpenai ? 'Menguji...' : 'Uji Inferensi (/chat)'}
+          </Button>
+        </div>
+      </div>
+
+      {openaiTestResult ? (
+        <div
+          style={{
+            border: '1px solid rgba(226, 232, 240, 0.95)',
+            borderRadius: '0.6rem',
+            padding: '0.75rem',
+            marginBottom: '1.25rem',
+            background: '#fff',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+            {openaiTestResult.valid ? (
+              <Tag tone="green">
+                Terhubung via /{openaiTestResult.method} ({openaiTestResult.latencyMs} ms)
+              </Tag>
+            ) : (
+              <Tag tone="red">Gagal ({openaiTestResult.latencyMs} ms)</Tag>
+            )}
+            {typeof openaiTestResult.modelCount === 'number' ? (
+              <span className="muted-text" style={{ fontSize: '0.82rem' }}>
+                {openaiTestResult.modelCount} model tersedia
+              </span>
+            ) : null}
+            {openaiTestResult.error ? (
+              <span className="text-red-600 text-xs font-medium">{openaiTestResult.error}</span>
+            ) : null}
+          </div>
+
+          {openaiTestResult.valid &&
+          openaiTestResult.models &&
+          openaiTestResult.models.length > 0 ? (
+            <div style={{ marginTop: '0.6rem' }}>
+              <p className="muted-text" style={{ fontSize: '0.78rem', marginBottom: '0.4rem' }}>
+                Klik salah satu model di bawah untuk mengisi Model ID:
+              </p>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '0.35rem',
+                  maxHeight: '8rem',
+                  overflowY: 'auto',
+                }}
+              >
+                {openaiTestResult.models.slice(0, 24).map((modelId) => (
+                  <button
+                    key={modelId}
+                    type="button"
+                    onClick={() => applyDiscoveredModel(modelId)}
+                    style={{
+                      fontSize: '0.75rem',
+                      padding: '0.2rem 0.5rem',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(203, 213, 225, 0.9)',
+                      background: resolvedOpenaiModel === modelId ? '#fce7f3' : '#f8fafc',
+                      color: 'var(--salon-ink)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {modelId}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <h2 className="admin-panel__section-title">Gemini API Key</h2>
       <div className="admin-form">

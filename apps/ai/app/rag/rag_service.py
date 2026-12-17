@@ -576,6 +576,19 @@ class RagService:
         def response(reply: str, generation_status: str) -> dict:
             from app.rag.answer_policy import cited_sources, source_payload
 
+            def _actual_generation_model() -> str | None:
+                if generation_status != "llm_success":
+                    return None
+                if settings.ai_llm_provider == "openai_compatible":
+                    from app.rag.openai_compatible import resolve_model_name
+
+                    return resolve_model_name(generation_model)
+                if generation_model:
+                    return generation_model
+                if settings.ai_llm_provider == "chatgpt":
+                    return settings.chatgpt_model
+                return None
+
             citation_trace = None
             if generation_status == "llm_success":
                 used = context_snippets(docs, query)
@@ -620,20 +633,7 @@ class RagService:
                     else None,
                     "generation_status": generation_status,
                     "source_mode": "mixed_web_kb" if webpage_docs else "kb",
-                    "actual_generation_model": (
-                        generation_model
-                        or (
-                            settings.chatgpt_model
-                            if settings.ai_llm_provider == "chatgpt"
-                            else (
-                                settings.openai_model
-                                if settings.ai_llm_provider == "openai_compatible"
-                                else None
-                            )
-                        )
-                    )
-                    if generation_status == "llm_success"
-                    else None,
+                    "actual_generation_model": _actual_generation_model(),
                     "generation_provider": settings.ai_llm_provider,
                     "retrieval_provider": settings.rag_retrieval_provider,
                     "business_source_mode": catalog_status,

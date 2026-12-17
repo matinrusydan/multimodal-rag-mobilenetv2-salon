@@ -21,6 +21,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  const errCode = (err as { code?: string })?.code;
+  if (errCode === 'LIMIT_FILE_SIZE') {
+    sendProblem(
+      res,
+      { title: 'Ukuran berkas terlalu besar', detail: 'Ukuran gambar maksimal 4 MB.' },
+      413,
+    );
+    return;
+  }
+
   if (err instanceof SyntaxError && 'body' in err) {
     sendProblem(res, { title: 'JSON tidak valid', detail: err.message }, 400);
     return;

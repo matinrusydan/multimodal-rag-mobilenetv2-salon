@@ -1,9 +1,7 @@
 import type { NextRequest } from 'next/server';
 
-import { ApiError, problem, routeError, routeOk } from '@/lib/backend';
+import { ApiError, getBackendUrl, problem, routeError, routeOk } from '@/lib/backend';
 import { getSession } from '@/lib/web-session';
-
-const BACKEND_URL = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
 
 export const maxDuration = 120;
 
@@ -19,7 +17,7 @@ async function forward(request: NextRequest, path: string[], method: string) {
     }
 
     const search = request.nextUrl.search ?? '';
-    const target = `${BACKEND_URL}/api/${path.join('/')}${search}`;
+    const target = `${getBackendUrl()}/api/${path.join('/')}${search}`;
     const headers: HeadersInit = {
       accept: 'application/json',
       authorization: `Bearer ${session.token}`,

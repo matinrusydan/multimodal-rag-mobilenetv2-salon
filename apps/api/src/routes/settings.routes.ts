@@ -4,6 +4,7 @@ import {
   internalGet,
   listAdmin,
   publicSettings,
+  testOpenAICompatible,
   update,
 } from '../controllers/settingsController';
 import { internalAuth } from '../middleware/internalAuth';
@@ -21,5 +22,11 @@ router.get('/internal/:key', internalAuth, internalGet);
 // Admin.
 router.get('/', requireAuth, securityEnforce('settings.read'), listAdmin);
 router.put('/', requireAuth, securityEnforce('settings.write'), update);
+router.post(
+  '/openai-compatible/test',
+  requireAuth,
+  securityEnforce('settings.write'),
+  testOpenAICompatible,
+);
 
 export default router;

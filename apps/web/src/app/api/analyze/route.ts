@@ -1,8 +1,10 @@
 import type { NextRequest } from 'next/server';
 
-import { ApiError, problem, routeError, routeOk } from '@/lib/backend';
+import { ApiError, getBackendUrl, problem, routeError, routeOk } from '@/lib/backend';
 
-const BACKEND_URL = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
+export const maxDuration = 120;
+
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,11 +13,16 @@ export async function POST(request: NextRequest) {
     if (!(image instanceof File)) {
       return routeError(problem(400, 'Permintaan tidak valid', 'Gambar wajib diunggah.'));
     }
+    if (image.size > MAX_UPLOAD_BYTES) {
+      return routeError(
+        problem(413, 'Ukuran gambar terlalu besar', 'Ukuran gambar maksimal 4 MB.'),
+      );
+    }
 
     const forward = new FormData();
     forward.append('image', image);
 
-    const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+    const res = await fetch(`${getBackendUrl()}/api/analyze`, {
       method: 'POST',
       body: forward,
       cache: 'no-store',

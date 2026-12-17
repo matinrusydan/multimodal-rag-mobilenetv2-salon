@@ -1,0 +1,65 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
+  "services": {
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs",
+      "installCommand": "pnpm install --filter web... --frozen-lockfile",
+      "buildCommand": "pnpm run build",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "api",
+          "format": "url",
+          "env": "BACKEND_URL"
+        }
+      ]
+    },
+    "api": {
+      "root": "apps/api",
+      "entrypoint": "src/index.ts",
+      "installCommand": "pnpm install --filter api... --frozen-lockfile",
+      "functions": {
+        "src/index.ts": {
+          "maxDuration": 120
+        }
+      },
+      "bindings": [
+        {
+          "type": "service",
+          "service": "ai",
+          "format": "url",
+          "env": "AI_URL"
+        }
+      ]
+    },
+    "ai": {
+      "root": "apps/ai",
+      "entrypoint": "app.main:app",
+      "buildCommand": "python3 scripts/sync_cv_runtime.py",
+      "functions": {
+        "app/main.py": {
+          "maxDuration": 120,
+          "excludeFiles": "{tests/**,**/__pycache__/**,**/*.pyc,rag/eval/**,rag/knowledge/**,cv/weights/**,chroma_db/**}"
+        }
+      },
+      "bindings": [
+        {
+          "type": "service",
+          "service": "api",
+          "format": "url",
+          "env": "API_BASE_URL"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ]
+}

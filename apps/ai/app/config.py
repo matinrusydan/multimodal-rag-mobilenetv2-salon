@@ -32,6 +32,9 @@ class Settings:
         self.openai_api_key: str | None = (
             os.getenv("OPENAI_API_KEY") or ""
         ).strip() or None
+        self.openai_model_prefix: str = (
+            os.getenv("OPENAI_MODEL_PREFIX", "").strip().strip("/")
+        )
         self.openai_model: str = os.getenv("OPENAI_MODEL", "").strip()
         self.rag_retrieval_provider: str = os.getenv("RAG_RETRIEVAL_PROVIDER", "chroma")
         self.rag_live_services: bool = (

@@ -53,6 +53,79 @@ function nextMessageId(): number {
   return Date.now() + Math.floor(Math.random() * 1000);
 }
 
+const MAX_CLIENT_IMAGE_BYTES = 1_500_000;
+const MAX_CLIENT_IMAGE_DIM = 1280;
+
+async function prepareImageForUpload(file: File): Promise<File> {
+  if (
+    typeof window === 'undefined' ||
+    typeof document === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function' ||
+    /jsdom/i.test(window.navigator?.userAgent ?? '')
+  ) {
+    return file;
+  }
+
+  let objectUrl = '';
+  try {
+    objectUrl = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+      const el = new Image();
+      const timer = window.setTimeout(() => resolve(null), 1500);
+      el.onload = () => {
+        window.clearTimeout(timer);
+        resolve(el);
+      };
+      el.onerror = () => {
+        window.clearTimeout(timer);
+        resolve(null);
+      };
+      el.src = objectUrl;
+    });
+    if (!img) return file;
+
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    const maxDim = Math.max(width, height);
+    if (
+      !width ||
+      !height ||
+      (file.size <= MAX_CLIENT_IMAGE_BYTES && maxDim <= MAX_CLIENT_IMAGE_DIM)
+    ) {
+      return file;
+    }
+
+    const scale = maxDim > MAX_CLIENT_IMAGE_DIM ? MAX_CLIENT_IMAGE_DIM / maxDim : 1;
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((out) => resolve(out), 'image/jpeg', 0.85),
+    );
+    if (!blob || blob.size === 0 || (blob.size >= file.size && maxDim <= MAX_CLIENT_IMAGE_DIM)) {
+      return file;
+    }
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+    return new File([blob], `${baseName}.jpg`, {
+      type: 'image/jpeg',
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return file;
+  } finally {
+    if (objectUrl && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+}
+
 function AnalysisPreviewCard({
   analysis,
   summary,
@@ -264,8 +337,9 @@ export function ConsultChat() {
     ]);
 
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', preparedFile);
       const res = await fetch('/api/analyze', {
         method: 'POST',
         body: formData,

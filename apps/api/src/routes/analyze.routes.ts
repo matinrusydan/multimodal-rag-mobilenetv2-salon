@@ -3,7 +3,7 @@ import multer from 'multer';
 import { postingLimiter } from '../config/rateLimit';
 import { analyze } from '../controllers/analyzeController';
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024 } });
 
 const router = Router();
 

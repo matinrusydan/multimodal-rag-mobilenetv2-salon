@@ -7,17 +7,86 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app import settings_loader
 from app.config import settings
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
-def _normalized_base_url(base_url: str | None = None) -> str:
-    return (
-        (base_url if base_url is not None else settings.openai_base_url)
+def normalize_prefix(prefix: str | None) -> str:
+    """Normalize provider model prefix (e.g. '/oc-prod/' -> 'oc-prod')."""
+    return (prefix or "").strip().strip("/")
+
+
+def _join_prefix_and_model(prefix: str | None, model: str | None) -> str:
+    clean_prefix = normalize_prefix(prefix)
+    clean_model = (model or "").strip().lstrip("/")
+    if not clean_model:
+        return ""
+    if not clean_prefix or clean_model.startswith(f"{clean_prefix}/"):
+        return clean_model
+    return f"{clean_prefix}/{clean_model}"
+
+
+def effective_config() -> dict[str, str | None]:
+    """Resolve effective OpenAI-compatible config: admin DB override > env settings."""
+    db: dict[str, str] | None = None
+    try:
+        db = settings_loader.openai_compatible_config()
+    except Exception:
+        db = None
+
+    base_url = (
+        ((db.get("base_url") if db else "") or settings.openai_base_url or "")
         .strip()
         .rstrip("/")
     )
+    api_key = (
+        (db.get("api_key") if db else "") or settings.openai_api_key or ""
+    ).strip() or None
+    model = ((db.get("model") if db else "") or settings.openai_model or "").strip()
+
+    has_db_gateway = bool(db and (db.get("base_url") or db.get("model")))
+    raw_prefix = (
+        db.get("model_prefix", "")
+        if has_db_gateway
+        else (
+            db.get("model_prefix")
+            if db and db.get("model_prefix")
+            else getattr(settings, "openai_model_prefix", "")
+        )
+    )
+    model_prefix = normalize_prefix(raw_prefix)
+    resolved_model = _join_prefix_and_model(model_prefix, model)
+
+    return {
+        "base_url": base_url,
+        "api_key": api_key,
+        "model_prefix": model_prefix,
+        "model": model,
+        "resolved_model": resolved_model,
+    }
+
+
+def resolve_model_name(
+    model: str | None = None,
+    prefix: str | None = None,
+) -> str:
+    """Resolve final model identifier with prefix applied without double prefixing."""
+    if model is not None and prefix is not None:
+        return _join_prefix_and_model(prefix, model)
+    cfg = effective_config()
+    eff_prefix = (
+        normalize_prefix(prefix) if prefix is not None else (cfg["model_prefix"] or "")
+    )
+    eff_model = model if model is not None else (cfg["model"] or "")
+    return _join_prefix_and_model(eff_prefix, eff_model)
+
+
+def _normalized_base_url(base_url: str | None = None) -> str:
+    if base_url is not None:
+        return base_url.strip().rstrip("/")
+    return (effective_config()["base_url"] or "").strip().rstrip("/")
 
 
 def _is_valid_http_url(url: str) -> bool:
@@ -49,11 +118,12 @@ def chat_completions_url(base_url: str | None = None) -> str:
 
 def available() -> bool:
     """Return True when the OpenAI-compatible provider has enough config to attempt a call."""
-    base_url = _normalized_base_url()
-    model = settings.openai_model.strip()
+    cfg = effective_config()
+    base_url = cfg["base_url"] or ""
+    model = cfg["resolved_model"] or ""
     if not base_url or not model or not _is_valid_http_url(base_url):
         return False
-    return bool(settings.openai_api_key) or _is_loopback(base_url)
+    return bool(cfg["api_key"]) or _is_loopback(base_url)
 
 
 def extract_message_content(message: dict[str, Any]) -> str:
@@ -83,8 +153,13 @@ async def chat_completion(
     temperature: float = 0.4,
 ) -> dict[str, Any]:
     """Send a chat completion request to any OpenAI-compatible `/chat/completions` gateway."""
-    url = chat_completions_url()
-    chosen_model = (model or settings.openai_model).strip()
+    cfg = effective_config()
+    url = chat_completions_url(cfg["base_url"] or "")
+    chosen_model = (
+        _join_prefix_and_model(cfg["model_prefix"], model)
+        if model is not None
+        else (cfg["resolved_model"] or "")
+    )
     if not chosen_model:
         raise RuntimeError("OPENAI_MODEL belum dikonfigurasi")
 
@@ -92,8 +167,8 @@ async def chat_completion(
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
-    if settings.openai_api_key:
-        headers["Authorization"] = f"Bearer {settings.openai_api_key}"
+    if cfg["api_key"]:
+        headers["Authorization"] = f"Bearer {cfg['api_key']}"
 
     payload: dict[str, Any] = {
         "model": chosen_model,

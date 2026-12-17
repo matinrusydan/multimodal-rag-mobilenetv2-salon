@@ -11,24 +11,43 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Locate apps/api/cv
+# Locate CV runtime directory (explicit CV_DIR env > packaged cv_runtime > monorepo apps/api/cv)
 AI_APP_DIR = Path(__file__).resolve().parents[2]  # apps/ai
 REPO_ROOT = AI_APP_DIR.parent.parent  # workspace root
-CV_DIR = REPO_ROOT / "apps" / "api" / "cv"
+
+
+def _resolve_cv_dir() -> Path:
+    explicit = os.getenv("CV_DIR", "").strip()
+    if explicit:
+        candidate = Path(explicit)
+        if (candidate / "module_loader.py").is_file():
+            return candidate
+    packaged = AI_APP_DIR / "cv_runtime"
+    if (packaged / "module_loader.py").is_file():
+        return packaged
+    return REPO_ROOT / "apps" / "api" / "cv"
+
+
+CV_DIR = _resolve_cv_dir()
 if str(CV_DIR) not in sys.path:
     sys.path.insert(0, str(CV_DIR))
 
-from module_loader import install_import_hook
+from module_loader import install_import_hook  # noqa: E402
 
 install_import_hook()
 
 # Champion 3-class hair type model path (verified partner retrain)
-CHAMPION_3CLASS_TYPE_ONNX = (
+_EXPERIMENTS_TYPE_ONNX = (
     CV_DIR
     / "experiments"
     / "partner-20261114-threeclass-corrected-seed42"
     / "weights"
     / "hair_type.onnx"
+)
+CHAMPION_3CLASS_TYPE_ONNX = (
+    _EXPERIMENTS_TYPE_ONNX
+    if _EXPERIMENTS_TYPE_ONNX.is_file()
+    else CV_DIR / "weights" / "hair_type.onnx"
 )
 
 _pipeline = None
