@@ -395,3 +395,64 @@ async def test_preflight_accepts_gemini_without_leaking_key(monkeypatch):
     assert gen["ok"] is True
     assert gen["api_key_configured"] is True
     assert secret_key not in json.dumps(report)
+
+
+@pytest.mark.asyncio
+async def test_agent_service_races_fallback_gemini_when_primary_stalls(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.rag import agent_service
+
+    svc = agent_service.AgentService()
+    monkeypatch.setattr(agent_service.settings, "llm_model", "slow-model")
+    monkeypatch.setattr(agent_service.settings, "llm_fallback_models", ["fast-model"])
+
+    async def fake_generate(*, model, contents, config):
+        if model == "slow-model":
+            await asyncio.sleep(5.0)
+        return SimpleNamespace(
+            candidates=[
+                SimpleNamespace(
+                    content=SimpleNamespace(
+                        parts=[
+                            SimpleNamespace(
+                                text="Saat ini ada 6 layanan aktif.", function_call=None
+                            )
+                        ]
+                    )
+                )
+            ],
+            text="Saat ini ada 6 layanan aktif.",
+        )
+
+    fake_client = SimpleNamespace(
+        aio=SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate))
+    )
+    resp = await svc._generate_gemini_turn(
+        fake_client, ["slow-model", "fast-model"], [], None, per_turn_timeout=0.5
+    )
+    assert resp.text == "Saat ini ada 6 layanan aktif."
+
+
+@pytest.mark.asyncio
+async def test_agent_service_falls_back_gracefully_before_proxy_timeout(monkeypatch):
+    from app.rag import agent_service
+
+    svc = agent_service.AgentService()
+    monkeypatch.setattr(agent_service.settings, "ai_llm_provider", "gemini")
+    monkeypatch.setattr(agent_service.settings, "rag_generation_timeout_seconds", 0.05)
+    monkeypatch.setattr(agent_service, "gemini_api_key", lambda: "test-key")
+    monkeypatch.setattr(
+        svc,
+        "_retrieve_context",
+        AsyncMock(return_value=["Signature Hair Spa: Rp325.000"]),
+    )
+
+    async def hanging_call(*args, **kwargs):
+        await asyncio.sleep(5.0)
+        return {"reply": "never", "tool_trace": []}
+
+    monkeypatch.setattr(svc, "_call_gemini_with_tools", hanging_call)
+    result = await svc.answer("Ada layanan apa?")
+    assert "Signature Hair Spa" in result["reply"]
+    assert result["toolTrace"] == []

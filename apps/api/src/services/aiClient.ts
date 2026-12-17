@@ -12,7 +12,7 @@ export async function aiAnalyze(buffer: Buffer, mimetype: string): Promise<objec
       method: 'POST',
       body: form,
     },
-    20_000,
+    45_000,
   );
 }
 
