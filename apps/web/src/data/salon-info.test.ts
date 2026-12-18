@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { getActiveSocialLinks, normalizeSocialLinks } from './salon-info';
+import {
+  getActiveSocialLinks,
+  mergeSalonInfo,
+  normalizeSocialLinks,
+  salonInfo,
+} from './salon-info';
 
 describe('socialLinks isActive helpers', () => {
   it('menyembunyikan total kanal dengan isActive false dan mempertahankan kanal aktif', () => {
@@ -30,5 +35,25 @@ describe('socialLinks isActive helpers', () => {
   it('mempertahankan array kosong saat semua kanal dihapus oleh admin', () => {
     expect(normalizeSocialLinks([])).toEqual([]);
     expect(getActiveSocialLinks([])).toEqual([]);
+  });
+
+  it('mengganti placeholder kontak lama dengan kontak resmi sambil mempertahankan input kustom admin', () => {
+    const fromLegacy = mergeSalonInfo({
+      phone: '+62 812-3456-7890',
+      email: 'hello@tiensalon.com',
+    });
+    expect(fromLegacy.phone).toBe('+62 813-2166-1545');
+    expect(fromLegacy.email).toBe('hello@tiensalon.my.id');
+    expect(getActiveSocialLinks(fromLegacy.socialLinks).map((item) => item.platform)).toEqual([
+      'WhatsApp',
+    ]);
+
+    const fromCustom = mergeSalonInfo({
+      phone: '+62 811-2233-4455',
+      email: 'cs@tiensalon.my.id',
+    });
+    expect(fromCustom.phone).toBe('+62 811-2233-4455');
+    expect(fromCustom.email).toBe('cs@tiensalon.my.id');
+    expect(salonInfo.phone).toBe('+62 813-2166-1545');
   });
 });

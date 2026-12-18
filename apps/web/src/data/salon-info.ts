@@ -27,9 +27,9 @@ export interface SalonInfo {
 export const salonInfo: SalonInfo = {
   name: 'TIEN SALON',
   tagline: 'Hair care reservation experience for modern salon rituals.',
-  address: 'Jl. Raya Cibodas, Cirangkong, Rajapolah, Kab. Tasikmalaya, Jawa Barat 46153',
-  phone: '+62 812-3456-7890',
-  email: 'hello@tiensalon.com',
+  address: 'Kp. Pukes Jl. Raya Rajapolah, Kab. Tasikmalaya, Jawa Barat 46153',
+  phone: '+62 813-2166-1545',
+  email: 'hello@tiensalon.my.id',
   mapUrl: 'https://maps.app.goo.gl/ZwnCSDhwy8rb2Z92A',
   mapEmbedUrl: 'https://www.google.com/maps?q=-7.2257772,108.1898656&z=17&output=embed',
   operatingHours: [
@@ -37,12 +37,12 @@ export const salonInfo: SalonInfo = {
     { days: 'Sabtu-Minggu', hours: '09.00-18.00' },
   ],
   socialLinks: [
-    { platform: 'Instagram', url: 'https://instagram.com', icon: 'Instagram', isActive: true },
-    { platform: 'Facebook', url: 'https://facebook.com', icon: 'Facebook', isActive: true },
-    { platform: 'TikTok', url: 'https://tiktok.com', icon: 'TikTok', isActive: true },
+    { platform: 'Instagram', url: 'https://instagram.com', icon: 'Instagram', isActive: false },
+    { platform: 'Facebook', url: 'https://facebook.com', icon: 'Facebook', isActive: false },
+    { platform: 'TikTok', url: 'https://tiktok.com', icon: 'TikTok', isActive: false },
     {
       platform: 'WhatsApp',
-      url: 'https://wa.me/6281234567890',
+      url: 'https://wa.me/6281321661545',
       icon: 'WhatsApp',
       isActive: true,
     },
@@ -53,6 +53,42 @@ export const salonInfo: SalonInfo = {
     { label: 'Layanan', value: '20+' },
   ],
 };
+
+const LEGACY_PLACEHOLDER_PHONE = '+62 812-3456-7890';
+const LEGACY_PLACEHOLDER_EMAIL = 'hello@tiensalon.com';
+
+export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
+  if (!site) {
+    return {
+      ...salonInfo,
+      operatingHours: salonInfo.operatingHours.map((item) => ({ ...item })),
+      socialLinks: salonInfo.socialLinks.map((item) => ({ ...item })),
+      stats: salonInfo.stats.map((item) => ({ ...item })),
+    };
+  }
+
+  const rawPhone = typeof site.phone === 'string' ? site.phone.trim() : '';
+  const rawEmail = typeof site.email === 'string' ? site.email.trim() : '';
+  const phone = !rawPhone || rawPhone === LEGACY_PLACEHOLDER_PHONE ? salonInfo.phone : rawPhone;
+  const email =
+    !rawEmail || rawEmail.toLowerCase() === LEGACY_PLACEHOLDER_EMAIL ? salonInfo.email : rawEmail;
+
+  return {
+    name: site.name || salonInfo.name,
+    tagline: site.tagline || salonInfo.tagline,
+    address: site.address || salonInfo.address,
+    phone,
+    email,
+    mapUrl: site.mapUrl || salonInfo.mapUrl,
+    mapEmbedUrl: site.mapEmbedUrl || salonInfo.mapEmbedUrl,
+    operatingHours:
+      site.operatingHours && site.operatingHours.length > 0
+        ? site.operatingHours
+        : salonInfo.operatingHours,
+    socialLinks: normalizeSocialLinks(site.socialLinks),
+    stats: site.stats && site.stats.length > 0 ? site.stats : salonInfo.stats,
+  };
+}
 
 export function normalizeSocialLinks(
   links?: ReadonlyArray<Partial<SocialLink>> | null,

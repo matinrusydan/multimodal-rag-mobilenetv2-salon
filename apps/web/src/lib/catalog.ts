@@ -5,7 +5,7 @@ import {
   getServiceBySlug as getLocalServiceBySlug,
   services as localServices,
 } from '@/data/services';
-import { backendRequest } from '@/lib/backend';
+import { backendRequest, getBackendUrl } from '@/lib/backend';
 
 const PALETTE = ['#B3A8C9', '#A3B899', '#C9B3A8', '#B5838D', '#A2B9BC', '#E8B4B8'];
 
@@ -36,6 +36,30 @@ function toLocalService(api: ApiService, index: number): Service {
 export async function getServices(): Promise<Service[]> {
   try {
     const list = await backendRequest<ApiService[]>('/services');
+    if (!Array.isArray(list) || list.length === 0) {
+      return localServices;
+    }
+    return list.map(toLocalService);
+  } catch {
+    return localServices;
+  }
+}
+
+export async function getServicesForSitemap(): Promise<Service[]> {
+  try {
+    const res = await fetch(`${getBackendUrl()}/api/services`, {
+      headers: { accept: 'application/json' },
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) {
+      return localServices;
+    }
+    const body = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      data?: ApiService[];
+    } | null;
+    const list = body?.data;
     if (!Array.isArray(list) || list.length === 0) {
       return localServices;
     }

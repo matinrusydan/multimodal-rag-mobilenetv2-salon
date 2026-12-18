@@ -1,12 +1,12 @@
 import type { MetadataRoute } from 'next';
 
-import { getServices } from '@/lib/catalog';
+import { getServicesForSitemap } from '@/lib/catalog';
 import { absoluteUrl } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const services = await getServices();
+  const services = await getServicesForSitemap();
   const lastModified = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

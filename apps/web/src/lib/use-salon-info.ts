@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { type SalonInfo, salonInfo as fallback, normalizeSocialLinks } from '@/data/salon-info';
+import { type SalonInfo, salonInfo as fallback, mergeSalonInfo } from '@/data/salon-info';
 
 let cache: SalonInfo | null = null;
 
@@ -26,21 +26,7 @@ export function useSalonInfo(): SalonInfo {
         if (cancelled) return;
         const site = body?.data?.site;
         if (!site) return;
-        const merged: SalonInfo = {
-          name: site.name || fallback.name,
-          tagline: site.tagline || fallback.tagline,
-          address: site.address || fallback.address,
-          phone: site.phone || fallback.phone,
-          email: site.email || fallback.email,
-          mapUrl: site.mapUrl || fallback.mapUrl,
-          mapEmbedUrl: site.mapEmbedUrl || fallback.mapEmbedUrl,
-          operatingHours:
-            site.operatingHours && site.operatingHours.length > 0
-              ? site.operatingHours
-              : fallback.operatingHours,
-          socialLinks: normalizeSocialLinks(site.socialLinks),
-          stats: site.stats && site.stats.length > 0 ? site.stats : fallback.stats,
-        };
+        const merged = mergeSalonInfo(site);
         cache = merged;
         setInfo(merged);
       })
