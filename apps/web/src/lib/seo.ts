@@ -85,22 +85,36 @@ function expandIndonesianDays(daysLabel: string): string[] {
     .toLowerCase()
     .replace(/[\u2013\u2014]/g, '-')
     .trim();
-  const rangeParts = clean.split(/\s*-\s*/);
-  if (rangeParts.length === 2) {
-    const startKey = rangeParts[0].replace(/'/g, '');
-    const endKey = rangeParts[1].replace(/'/g, '');
-    const startIdx = DAY_ORDER.indexOf(startKey as (typeof DAY_ORDER)[number]);
-    const endIdx = DAY_ORDER.indexOf(endKey as (typeof DAY_ORDER)[number]);
-    if (startIdx !== -1 && endIdx !== -1 && startIdx <= endIdx) {
-      return DAY_ORDER.slice(startIdx, endIdx + 1).map((d) => DAY_MAP[d]);
-    }
-  }
-  const tokens = clean.split(/[\s,]+/).filter(Boolean);
   const mapped: string[] = [];
-  for (const token of tokens) {
-    const schemaDay = DAY_MAP[token];
-    if (schemaDay && !mapped.includes(schemaDay)) {
-      mapped.push(schemaDay);
+  const pushDay = (day: string) => {
+    if (!mapped.includes(day)) {
+      mapped.push(day);
+    }
+  };
+
+  for (const segment of clean.split(/(?:[,;&]+|\bdan\b)/)) {
+    const part = segment.trim();
+    if (!part) {
+      continue;
+    }
+    const rangeParts = part.split(/\s*-\s*/);
+    if (rangeParts.length === 2) {
+      const startKey = rangeParts[0].replace(/'/g, '').trim();
+      const endKey = rangeParts[1].replace(/'/g, '').trim();
+      const startIdx = DAY_ORDER.indexOf(startKey as (typeof DAY_ORDER)[number]);
+      const endIdx = DAY_ORDER.indexOf(endKey as (typeof DAY_ORDER)[number]);
+      if (startIdx !== -1 && endIdx !== -1 && startIdx <= endIdx) {
+        for (const d of DAY_ORDER.slice(startIdx, endIdx + 1)) {
+          pushDay(DAY_MAP[d]);
+        }
+        continue;
+      }
+    }
+    for (const token of part.split(/\s+/).filter(Boolean)) {
+      const schemaDay = DAY_MAP[token];
+      if (schemaDay) {
+        pushDay(schemaDay);
+      }
     }
   }
   return mapped;
@@ -170,6 +184,8 @@ export function buildHairSalonJsonLd(
   const openingHoursSpecification = parseOpeningHours(salonInfo.operatingHours);
   const sameAs = filterValidSameAs(salonInfo.socialLinks);
 
+  const postalCode = /\b(\d{5})\b/.exec(salonInfo.address ?? '')?.[1] ?? '46155';
+
   return {
     '@type': 'HairSalon',
     '@id': absoluteUrl('/#hairsalon'),
@@ -189,7 +205,7 @@ export function buildHairSalonJsonLd(
             streetAddress: salonInfo.address,
             addressLocality: 'Tasikmalaya',
             addressRegion: 'Jawa Barat',
-            postalCode: '46153',
+            postalCode,
             addressCountry: 'ID',
           },
         }

@@ -37,23 +37,37 @@ describe('socialLinks isActive helpers', () => {
     expect(getActiveSocialLinks([])).toEqual([]);
   });
 
-  it('mengganti placeholder kontak lama dengan kontak resmi sambil mempertahankan input kustom admin', () => {
+  it('mengganti placeholder lama dengan data resmi Google Maps sambil mempertahankan input kustom admin', () => {
     const fromLegacy = mergeSalonInfo({
+      address: 'Kp. Pukes Jl. Raya Rajapolah, Kab. Tasikmalaya, Jawa Barat 46153',
       phone: '+62 812-3456-7890',
       email: 'hello@tiensalon.com',
+      operatingHours: [
+        { days: 'Senin-Jumat', hours: '08.00-20.00' },
+        { days: 'Sabtu-Minggu', hours: '09.00-18.00' },
+      ],
     });
+    expect(fromLegacy.address).toContain('46155');
     expect(fromLegacy.phone).toBe('+62 813-2166-1545');
     expect(fromLegacy.email).toBe('hello@tiensalon.my.id');
+    expect(fromLegacy.operatingHours).toEqual([
+      { days: 'Senin-Rabu & Jumat-Minggu', hours: '07.00-20.00' },
+      { days: 'Kamis', hours: '07.00-18.00' },
+    ]);
     expect(getActiveSocialLinks(fromLegacy.socialLinks).map((item) => item.platform)).toEqual([
       'WhatsApp',
     ]);
 
     const fromCustom = mergeSalonInfo({
+      address: 'Jl. Merdeka No. 10, Kota Bandung 40111',
       phone: '+62 811-2233-4455',
       email: 'cs@tiensalon.my.id',
+      operatingHours: [{ days: 'Senin-Sabtu', hours: '09.00-21.00' }],
     });
+    expect(fromCustom.address).toBe('Jl. Merdeka No. 10, Kota Bandung 40111');
     expect(fromCustom.phone).toBe('+62 811-2233-4455');
     expect(fromCustom.email).toBe('cs@tiensalon.my.id');
+    expect(fromCustom.operatingHours).toEqual([{ days: 'Senin-Sabtu', hours: '09.00-21.00' }]);
     expect(salonInfo.phone).toBe('+62 813-2166-1545');
   });
 });

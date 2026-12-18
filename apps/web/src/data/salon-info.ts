@@ -27,14 +27,15 @@ export interface SalonInfo {
 export const salonInfo: SalonInfo = {
   name: 'TIEN SALON',
   tagline: 'Hair care reservation experience for modern salon rituals.',
-  address: 'Kp. Pukes Jl. Raya Rajapolah, Kab. Tasikmalaya, Jawa Barat 46153',
+  address:
+    'Jl. Raya Rajapolah, Pukes, Rajapolah, Kec. Rajapolah, Kab. Tasikmalaya, Jawa Barat 46155',
   phone: '+62 813-2166-1545',
   email: 'hello@tiensalon.my.id',
   mapUrl: 'https://maps.app.goo.gl/ZwnCSDhwy8rb2Z92A',
   mapEmbedUrl: 'https://www.google.com/maps?q=-7.2257772,108.1898656&z=17&output=embed',
   operatingHours: [
-    { days: 'Senin-Jumat', hours: '08.00-20.00' },
-    { days: 'Sabtu-Minggu', hours: '09.00-18.00' },
+    { days: 'Senin-Rabu & Jumat-Minggu', hours: '07.00-20.00' },
+    { days: 'Kamis', hours: '07.00-18.00' },
   ],
   socialLinks: [
     { platform: 'Instagram', url: 'https://instagram.com', icon: 'Instagram', isActive: false },
@@ -56,6 +57,30 @@ export const salonInfo: SalonInfo = {
 
 const LEGACY_PLACEHOLDER_PHONE = '+62 812-3456-7890';
 const LEGACY_PLACEHOLDER_EMAIL = 'hello@tiensalon.com';
+const LEGACY_PLACEHOLDER_ADDRESSES = new Set([
+  'kp. pukes jl. raya rajapolah, kab. tasikmalaya, jawa barat 46153',
+  'jl. raya cibodas, cirangkong, rajapolah, kab. tasikmalaya, jawa barat 46153',
+]);
+
+function normalizeScheduleText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+function isLegacyOperatingHours(items?: SalonInfo['operatingHours']): boolean {
+  if (!Array.isArray(items) || items.length !== 2) {
+    return false;
+  }
+  return (
+    normalizeScheduleText(items[0].days) === 'senin-jumat' &&
+    normalizeScheduleText(items[0].hours) === '08.00-20.00' &&
+    normalizeScheduleText(items[1].days) === 'sabtu-minggu' &&
+    normalizeScheduleText(items[1].hours) === '09.00-18.00'
+  );
+}
 
 export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
   if (!site) {
@@ -67,24 +92,32 @@ export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
     };
   }
 
+  const rawAddress = typeof site.address === 'string' ? site.address.trim() : '';
   const rawPhone = typeof site.phone === 'string' ? site.phone.trim() : '';
   const rawEmail = typeof site.email === 'string' ? site.email.trim() : '';
+  const address =
+    !rawAddress || LEGACY_PLACEHOLDER_ADDRESSES.has(rawAddress.toLowerCase())
+      ? salonInfo.address
+      : rawAddress;
   const phone = !rawPhone || rawPhone === LEGACY_PLACEHOLDER_PHONE ? salonInfo.phone : rawPhone;
   const email =
     !rawEmail || rawEmail.toLowerCase() === LEGACY_PLACEHOLDER_EMAIL ? salonInfo.email : rawEmail;
+  const operatingHours =
+    site.operatingHours &&
+    site.operatingHours.length > 0 &&
+    !isLegacyOperatingHours(site.operatingHours)
+      ? site.operatingHours
+      : salonInfo.operatingHours;
 
   return {
     name: site.name || salonInfo.name,
     tagline: site.tagline || salonInfo.tagline,
-    address: site.address || salonInfo.address,
+    address,
     phone,
     email,
     mapUrl: site.mapUrl || salonInfo.mapUrl,
     mapEmbedUrl: site.mapEmbedUrl || salonInfo.mapEmbedUrl,
-    operatingHours:
-      site.operatingHours && site.operatingHours.length > 0
-        ? site.operatingHours
-        : salonInfo.operatingHours,
+    operatingHours,
     socialLinks: normalizeSocialLinks(site.socialLinks),
     stats: site.stats && site.stats.length > 0 ? site.stats : salonInfo.stats,
   };

@@ -54,19 +54,19 @@ describe('seo helpers', () => {
     expect(parseGeoFromEmbedUrl('https://example.com')).toBeUndefined();
   });
 
-  it('mengonversi jam operasional berbahasa Indonesia ke OpeningHoursSpecification', () => {
+  it('mengonversi jam operasional berbahasa Indonesia (termasuk rentang majemuk) ke OpeningHoursSpecification', () => {
     const specs = parseOpeningHours(salonInfo.operatingHours);
     expect(specs).toEqual([
       {
         '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-        opens: '08:00',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '07:00',
         closes: '20:00',
       },
       {
         '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Saturday', 'Sunday'],
-        opens: '09:00',
+        dayOfWeek: ['Thursday'],
+        opens: '07:00',
         closes: '18:00',
       },
     ]);
@@ -101,6 +101,12 @@ describe('seo helpers', () => {
     const hairSalon = buildHairSalonJsonLd(salonInfo, services);
     expect(hairSalon['@type']).toBe('HairSalon');
     expect(hairSalon.name).toBe('TIEN SALON');
+    expect(hairSalon.address).toMatchObject({
+      '@type': 'PostalAddress',
+      postalCode: '46155',
+      addressCountry: 'ID',
+    });
+    expect(hairSalon.openingHoursSpecification).toHaveLength(2);
     expect(hairSalon.aggregateRating).toBeUndefined();
     expect(hairSalon.review).toBeUndefined();
 
