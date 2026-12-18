@@ -13,7 +13,8 @@ export function Hero({ tagline }: { tagline?: string }) {
             Tampil cantik dan percaya diri bersama <span>TIEN SALON</span>
           </h1>
           <p>
-            {text} Jelajahi layanan, pilih jadwal, dan coba alur reservasi portfolio secara statis.
+            {text} Jelajahi katalog layanan, konsultasikan profil rambutmu, dan jadwalkan perawatan
+            dengan mudah.
           </p>
           <div className="hero-section__actions">
             <Button href="/reservation" size="lg">

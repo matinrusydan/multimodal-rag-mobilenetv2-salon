@@ -7,6 +7,10 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 export const metadata: Metadata = {
   title: 'Masuk atau Daftar',
   description: 'Masuk atau daftar akun untuk memesan perawatan terbaik di TIEN SALON.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function AuthRoute() {

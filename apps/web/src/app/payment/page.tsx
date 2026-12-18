@@ -5,8 +5,12 @@ import { GuardRedirect } from '@/components/reservation/guard-redirect';
 import { Section } from '@/components/ui/section';
 
 export const metadata: Metadata = {
-  title: 'Simulasi Pembayaran',
-  description: 'Halaman simulasi pembayaran TIEN SALON tanpa transaksi nyata.',
+  title: 'Pembayaran Reservasi',
+  description: 'Selesaikan pembayaran reservasi layanan TIEN SALON melalui QRIS.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function PaymentPage() {

@@ -8,7 +8,6 @@ import {
   useGLTF,
 } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import Image from 'next/image';
 import { type RefObject, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box3, type Group, type Mesh, type MeshStandardMaterial, Vector3 } from 'three';
 
@@ -358,23 +357,7 @@ export function HairScissorsHeroVisual() {
   }
 
   if (webGLSupported === false) {
-    return (
-      <div
-        className="w-full h-[400px] sm:h-[450px] md:h-[500px] flex items-center justify-center relative z-30 overflow-hidden bg-gradient-to-tr from-[#faf6f0] to-[#f5ebd6] rounded-[2rem] p-6 border border-white/20 shadow-[0_20px_50px_rgba(136,14,79,0.04)]"
-        data-model-ready="fallback"
-      >
-        <div className="absolute inset-0 bg-white/30 backdrop-blur-sm pointer-events-none" />
-        <div className="relative w-[85%] h-[85%] flex items-center justify-center">
-          <Image
-            src="/images/hero/salon-hero.svg"
-            alt="TIEN SALON Haircut"
-            fill
-            className="object-contain filter drop-shadow-[0_12px_24px_rgba(136,14,79,0.08)]"
-            priority
-          />
-        </div>
-      </div>
-    );
+    return null;
   }
 
   return (

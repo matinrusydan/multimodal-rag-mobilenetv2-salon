@@ -10,7 +10,7 @@ export function Testimonials() {
         <div className="section-heading section-heading--center">
           <p className="section-heading__eyebrow">Testimoni</p>
           <h2>Apa kata pelanggan</h2>
-          <p>Tiga cerita singkat dari mock data untuk memperkuat konteks portfolio.</p>
+          <p>Pengalaman pelanggan yang telah merasakan perawatan rambut di studio kami.</p>
         </div>
         <div className="testimonial-grid">
           {testimonials.slice(0, 3).map((testimonial) => (

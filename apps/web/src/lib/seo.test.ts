@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { salonInfo } from '@/data/salon-info';
+import { services } from '@/data/services';
+import {
+  DEFAULT_PRODUCTION_URL,
+  buildHairSalonJsonLd,
+  buildServiceJsonLd,
+  filterValidSameAs,
+  getSiteUrl,
+  parseGeoFromEmbedUrl,
+  parseOpeningHours,
+  trimMetaDescription,
+} from './seo';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('seo helpers', () => {
+  it('mengembalikan domain produksi saat env kosong atau localhost pada production', () => {
+    vi.stubEnv('PUBLIC_APP_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', '');
+    expect(getSiteUrl()).toBe(DEFAULT_PRODUCTION_URL);
+
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('PUBLIC_APP_URL', 'http://localhost:3000/');
+    expect(getSiteUrl()).toBe(DEFAULT_PRODUCTION_URL);
+
+    vi.stubEnv('PUBLIC_APP_URL', 'https://tiensalon.my.id/');
+    expect(getSiteUrl()).toBe('https://tiensalon.my.id');
+  });
+
+  it('memangkas meta description di batas kata tanpa terpotong kasar', () => {
+    const short = 'Deskripsi singkat';
+    expect(trimMetaDescription(short, 135)).toBe(short);
+
+    const long =
+      'Perawatan rambut profesional dengan analisis profil rambut otomatis dan layanan penataan rambut yang disesuaikan dengan kebutuhan Anda di studio TIEN SALON.';
+    const trimmed = trimMetaDescription(long, 135);
+    expect(trimmed.length).toBeLessThanOrEqual(135);
+    expect(trimmed.endsWith('…')).toBe(true);
+  });
+
+  it('mengekstrak koordinat geo dari mapEmbedUrl Google Maps', () => {
+    expect(
+      parseGeoFromEmbedUrl(
+        'https://www.google.com/maps?q=-7.2257772,108.1898656&z=17&output=embed',
+      ),
+    ).toEqual({
+      latitude: -7.2257772,
+      longitude: 108.1898656,
+    });
+    expect(parseGeoFromEmbedUrl('https://example.com')).toBeUndefined();
+  });
+
+  it('mengonversi jam operasional berbahasa Indonesia ke OpeningHoursSpecification', () => {
+    const specs = parseOpeningHours(salonInfo.operatingHours);
+    expect(specs).toEqual([
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        opens: '08:00',
+        closes: '20:00',
+      },
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Saturday', 'Sunday'],
+        opens: '09:00',
+        closes: '18:00',
+      },
+    ]);
+  });
+
+  it('menyaring URL profil sosial generik dan hanya menyertakan tautan spesifik aktif', () => {
+    const filtered = filterValidSameAs([
+      { platform: 'Instagram', url: 'https://instagram.com', icon: 'Instagram', isActive: true },
+      {
+        platform: 'Instagram',
+        url: 'https://instagram.com/tiensalon.id',
+        icon: 'Instagram',
+        isActive: true,
+      },
+      {
+        platform: 'WhatsApp',
+        url: 'https://wa.me/6281321661545',
+        icon: 'WhatsApp',
+        isActive: true,
+      },
+      {
+        platform: 'Facebook',
+        url: 'https://facebook.com/tiensalon',
+        icon: 'Facebook',
+        isActive: false,
+      },
+    ]);
+    expect(filtered).toEqual(['https://instagram.com/tiensalon.id', 'https://wa.me/6281321661545']);
+  });
+
+  it('membangun JSON-LD HairSalon dan Service terverifikasi tanpa aggregateRating palsu', () => {
+    const hairSalon = buildHairSalonJsonLd(salonInfo, services);
+    expect(hairSalon['@type']).toBe('HairSalon');
+    expect(hairSalon.name).toBe('TIEN SALON');
+    expect(hairSalon.aggregateRating).toBeUndefined();
+    expect(hairSalon.review).toBeUndefined();
+
+    const serviceSchema = buildServiceJsonLd(services[0]);
+    expect(serviceSchema['@type']).toBe('Service');
+    expect(serviceSchema.offers).toMatchObject({
+      '@type': 'Offer',
+      price: services[0].discountPrice ?? services[0].price,
+      priceCurrency: 'IDR',
+    });
+  });
+});

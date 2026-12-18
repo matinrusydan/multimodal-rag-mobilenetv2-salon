@@ -50,6 +50,7 @@ export function SiteFooter({ className }: SiteFooterProps) {
           <h3>Navigasi</h3>
           <Link href="/home">Beranda</Link>
           <Link href="/services">Layanan</Link>
+          <Link href="/consult">Konsultasi AI</Link>
           <Link href="/about">Tentang</Link>
           <Link href="/contact">Kontak</Link>
         </div>
@@ -63,9 +64,9 @@ export function SiteFooter({ className }: SiteFooterProps) {
           <Link href="/services">Lihat Semua</Link>
         </div>
         <div className="site-footer__column">
-          <h3>Informasi</h3>
-          <Link href="/about">Tentang</Link>
-          <Link href="/contact">Kontak</Link>
+          <h3>Akun &amp; Reservasi</h3>
+          <Link href="/reservation">Buat Reservasi</Link>
+          <Link href="/consult">Analisis Rambut</Link>
           <Link href="/auth">Masuk</Link>
           <Link href="/auth?mode=register">Daftar</Link>
         </div>
@@ -98,7 +99,7 @@ export function SiteFooter({ className }: SiteFooterProps) {
             })}
           </div>
         ) : null}
-        <p className="site-footer__copyright">© 2025 TIEN SALON. All rights reserved.</p>
+        <p className="site-footer__copyright">© 2026 TIEN SALON. All rights reserved.</p>
       </div>
     </footer>
   );

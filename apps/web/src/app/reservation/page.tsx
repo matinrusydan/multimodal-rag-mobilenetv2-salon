@@ -6,8 +6,11 @@ import { Section } from '@/components/ui/section';
 
 export const metadata: Metadata = {
   title: 'Reservasi',
-  description:
-    'Form reservasi TIEN SALON dengan pilihan multi-layanan dan penyimpanan ke API backend.',
+  description: 'Atur jadwal perawatan rambut dan pilih layanan TIEN SALON secara daring.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function ReservationPage() {
@@ -16,7 +19,7 @@ export default function ReservationPage() {
       <Section
         eyebrow="Reservasi"
         title="Atur jadwal perawatanmu"
-        description="Data reservasi disimpan ke API backend dengan autentikasi cookie session."
+        description="Pilih layanan, tanggal, dan jam kunjungan studio TIEN SALON sesuai waktumu."
       >
         <ReservationForm />
       </Section>

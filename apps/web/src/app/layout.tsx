@@ -1,6 +1,7 @@
 import { AppShell } from '@/components/layout/app-shell';
+import { DEFAULT_OG_IMAGE, SITE_NAME, getSiteUrl } from '@/lib/seo';
 import { Analytics } from '@vercel/analytics/next';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Cormorant_Garamond, DM_Sans } from 'next/font/google';
 import './globals.css';
 
@@ -15,15 +16,51 @@ const dmSans = DM_Sans({
   variable: '--font-body',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#52002F',
+};
+
+const siteUrl = getSiteUrl();
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+
 export const metadata: Metadata = {
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
+  applicationName: SITE_NAME,
   title: {
-    default: 'TIEN SALON',
+    default: 'TIEN SALON — Salon Perawatan Rambut & Konsultasi AI',
     template: '%s | TIEN SALON',
   },
   description:
-    'Website portfolio static TIEN SALON untuk katalog layanan dan simulasi reservasi salon.',
-  generator: 'Next.js',
+    'Perawatan rambut profesional, konsultasi profil rambut AI, dan reservasi online di TIEN SALON Rajapolah, Tasikmalaya.',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-48.png', type: 'image/png', sizes: '48x48' },
+      { url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  manifest: '/manifest.webmanifest',
+  openGraph: {
+    type: 'website',
+    locale: 'id_ID',
+    siteName: SITE_NAME,
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: 'TIEN SALON — Perawatan Rambut Modern & Konsultasi AI',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [DEFAULT_OG_IMAGE],
+  },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
 };
 
 export default function RootLayout({

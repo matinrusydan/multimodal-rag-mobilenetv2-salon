@@ -1,9 +1,18 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import type React from 'react';
 
 import { AdminAgentWidget } from '@/components/admin/admin-agent-widget';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { getSession } from '@/lib/web-session';
+
+export const metadata: Metadata = {
+  title: 'Admin Dashboard',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 const ADMIN_RESOURCES = ['users', 'roles', 'permissions', 'routes', 'menus'] as const;
 

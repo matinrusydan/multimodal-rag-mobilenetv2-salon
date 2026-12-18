@@ -6,7 +6,11 @@ import { Section } from '@/components/ui/section';
 
 export const metadata: Metadata = {
   title: 'Reservasi Berhasil',
-  description: 'Konfirmasi sukses reservasi statis TIEN SALON.',
+  description: 'Konfirmasi reservasi perawatan rambut Anda di TIEN SALON.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function ReservationSuccessPage() {

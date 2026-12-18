@@ -6,7 +6,7 @@ export function CTABanner() {
       <div className="site-container cta-banner">
         <div>
           <p className="section-heading__eyebrow">Siap reservasi?</p>
-          <h2>Coba flow reservasi portfolio dari pilih layanan sampai payment sukses.</h2>
+          <h2>Pilih layanan perawatan rambut yang sesuai dan atur jadwal kunjunganmu sekarang.</h2>
         </div>
         <Button href="/reservation" size="lg">
           Reservasi Sekarang

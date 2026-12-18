@@ -20,7 +20,8 @@ const benefits = [
   },
   {
     title: 'Reservasi Mudah',
-    description: 'Flow portfolio memperlihatkan proses reservasi sampai simulasi pembayaran.',
+    description:
+      'Jadwalkan sesi perawatan dari pemilihan layanan hingga konfirmasi reservasi secara daring.',
     icon: WandSparkles,
   },
 ];
@@ -30,7 +31,7 @@ export function WhyChooseUs() {
     <Section
       eyebrow="Mengapa TIEN SALON"
       title="Detail kecil yang membuat pengalaman terasa istimewa"
-      description="Website ini menampilkan konsep layanan salon yang siap dikembangkan menjadi produk full-stack."
+      description="Setiap detail dirancang untuk menghadirkan pengalaman perawatan rambut yang personal dan nyaman."
     >
       <div className="benefit-grid">
         {benefits.map((benefit) => {

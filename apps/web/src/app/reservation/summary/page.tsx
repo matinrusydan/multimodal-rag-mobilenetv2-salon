@@ -6,7 +6,11 @@ import { Section } from '@/components/ui/section';
 
 export const metadata: Metadata = {
   title: 'Ringkasan Reservasi',
-  description: 'Ringkasan reservasi statis TIEN SALON dari sessionStorage.',
+  description: 'Tinjau detail layanan dan jadwal reservasi Anda di TIEN SALON.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function ReservationSummaryPage() {
