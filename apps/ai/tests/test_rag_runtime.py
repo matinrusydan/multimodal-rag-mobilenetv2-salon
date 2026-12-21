@@ -456,3 +456,40 @@ async def test_agent_service_falls_back_gracefully_before_proxy_timeout(monkeypa
     result = await svc.answer("Ada layanan apa?")
     assert "Signature Hair Spa" in result["reply"]
     assert result["toolTrace"] == []
+
+
+@pytest.mark.asyncio
+async def test_native_gemini_call_rejects_reply_cut_off_at_token_limit():
+    from types import SimpleNamespace
+
+    def response(text, reason):
+        return SimpleNamespace(
+            text=text,
+            candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name=reason))],
+        )
+
+    replies = {
+        "gemini-cut": response("Selalu gunakan kond", "MAX_TOKENS"),
+        "gemini-whole": response("Jawaban utuh.", "STOP"),
+    }
+
+    async def generate_content(*, model, contents, config):
+        return replies[model]
+
+    client = SimpleNamespace(
+        aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    )
+    svc = rag_service.RagService()
+
+    with pytest.raises(RuntimeError, match="max_output_tokens"):
+        await svc._call_one(client, "gemini-cut", "sistem", ["tanya"])
+    assert await svc._call_one(client, "gemini-whole", "sistem", ["tanya"]) == (
+        "gemini-whole",
+        "Jawaban utuh.",
+    )
+    assert rag_service.stopped_at_token_limit(
+        SimpleNamespace(
+            candidates=[SimpleNamespace(finish_reason="FinishReason.MAX_TOKENS")]
+        )
+    )
+    assert not rag_service.stopped_at_token_limit(SimpleNamespace(candidates=None))

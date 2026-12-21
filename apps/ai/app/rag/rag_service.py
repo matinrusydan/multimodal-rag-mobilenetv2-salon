@@ -57,6 +57,20 @@ def extract_text(response) -> str:
     return ""
 
 
+def stopped_at_token_limit(response) -> bool:
+    """True bila Gemini berhenti karena jatah max_output_tokens habis.
+
+    Teks dari respons seperti ini terpotong di tengah kalimat, jadi tidak boleh
+    diteruskan sebagai jawaban.
+    """
+    for cand in getattr(response, "candidates", None) or []:
+        reason = getattr(cand, "finish_reason", None)
+        name = getattr(reason, "name", None) or str(reason or "")
+        if name.endswith("MAX_TOKENS"):
+            return True
+    return False
+
+
 def build_config(system_instruction=None, temperature=0.7, max_output_tokens=900):
     """Bangun GenerateContentConfig yang kompatibel dengan model Gemini 3.x.
 
@@ -185,6 +199,8 @@ class RagService:
                 system_instruction=system_prompt, temperature=0.7, max_output_tokens=900
             ),
         )
+        if stopped_at_token_limit(response):
+            raise RuntimeError(f"{model} berhenti di batas max_output_tokens")
         return model, extract_text(response)
 
     async def _call_gemini(

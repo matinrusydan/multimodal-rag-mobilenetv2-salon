@@ -25,6 +25,11 @@ _GEMINI_FALLBACK_MODELS = (
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 )
+# Gemini 3 thinks by default (gemini-3-flash-preview at "high") and the thinking
+# counts against max_tokens: with 900 tokens the consult reply kept about 35
+# tokens of answer and stopped mid-word. "minimal" is the lowest level Gemini 3
+# accepts; thinking cannot be switched off there.
+GEMINI_ANSWER_REASONING_EFFORT = "minimal"
 _MODEL_COOLDOWN: dict[tuple[str, str], float] = {}
 _COOLDOWN_SECONDS = 60.0
 
@@ -201,6 +206,19 @@ def extract_message_content(message: dict[str, Any]) -> str:
     return ""
 
 
+def _finish_reason(response: Any) -> str | None:
+    """Return the first choice's finish_reason, or None when it is not readable."""
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    choices = data.get("choices") if isinstance(data, dict) else None
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return None
+    reason = choices[0].get("finish_reason")
+    return reason if isinstance(reason, str) else None
+
+
 async def chat_completion(
     messages: list[dict[str, Any]],
     *,
@@ -208,8 +226,25 @@ async def chat_completion(
     tools: list[dict[str, Any]] | None = None,
     max_tokens: int = 900,
     temperature: float = 0.4,
+    gemini_reasoning_effort: str | None = None,
+    reject_truncated: bool = False,
 ) -> dict[str, Any]:
-    """Send a chat completion request to any OpenAI-compatible `/chat/completions` gateway."""
+    """Send a chat completion request to any OpenAI-compatible `/chat/completions` gateway.
+
+    Args:
+        messages: Chat messages in OpenAI format.
+        model: Model name before the configured prefix; defaults to the config.
+        tools: Optional tool definitions.
+        max_tokens: Output token limit; on Gemini it also covers thinking tokens.
+        temperature: Sampling temperature.
+        gemini_reasoning_effort: Sent only to Gemini's endpoint. A model that
+            rejects it with HTTP 400 is skipped in favour of the next candidate.
+        reject_truncated: Treat a reply that stopped at max_tokens as a failure.
+            Gemini's endpoint then tries the next model; other gateways raise.
+
+    Returns:
+        The first choice's message object.
+    """
     cfg = effective_config()
     url = chat_completions_url(cfg["base_url"] or "")
     chosen_model = (
@@ -251,6 +286,8 @@ async def chat_completion(
         if is_gemini_gateway:
             for candidate in candidates:
                 candidate_payload = {**payload, "model": candidate}
+                if gemini_reasoning_effort:
+                    candidate_payload["reasoning_effort"] = gemini_reasoning_effort
                 try:
                     attempt_res = await client.post(
                         url, headers=headers, json=candidate_payload
@@ -280,10 +317,32 @@ async def chat_completion(
                     )
                     continue
 
+                if attempt_res.status_code == 400 and gemini_reasoning_effort:
+                    logger.warning(
+                        "Gemini OpenAI-compatible model=%s rejected reasoning_effort=%s",
+                        candidate,
+                        gemini_reasoning_effort,
+                    )
+                    last_error = RuntimeError(
+                        "OpenAI-compatible request failed (HTTP 400)"
+                    )
+                    continue
+
                 if attempt_res.status_code >= 400:
                     raise RuntimeError(
                         f"OpenAI-compatible request failed (HTTP {attempt_res.status_code})"
                     )
+
+                if reject_truncated and _finish_reason(attempt_res) == "length":
+                    logger.warning(
+                        "Gemini OpenAI-compatible model=%s stopped at max_tokens=%d",
+                        candidate,
+                        max_tokens,
+                    )
+                    last_error = RuntimeError(
+                        "OpenAI-compatible answer was cut off at max_tokens"
+                    )
+                    continue
 
                 res = attempt_res
                 break
@@ -343,6 +402,8 @@ async def chat_completion(
     message = first.get("message") if isinstance(first, dict) else None
     if not isinstance(message, dict):
         raise RuntimeError("OpenAI-compatible response missing message")
+    if reject_truncated and first.get("finish_reason") == "length":
+        raise RuntimeError("OpenAI-compatible answer was cut off at max_tokens")
 
     return message
 
@@ -353,8 +414,17 @@ async def generate(
     model: str | None = None,
     max_tokens: int = 900,
 ) -> str:
-    """Generate assistant text via an OpenAI-compatible `/chat/completions` gateway."""
-    message = await chat_completion(messages, model=model, max_tokens=max_tokens)
+    """Generate assistant text via an OpenAI-compatible `/chat/completions` gateway.
+
+    A reply cut off at max_tokens raises instead of reaching the customer.
+    """
+    message = await chat_completion(
+        messages,
+        model=model,
+        max_tokens=max_tokens,
+        gemini_reasoning_effort=GEMINI_ANSWER_REASONING_EFFORT,
+        reject_truncated=True,
+    )
     text = extract_message_content(message).strip()
     if not text:
         raise RuntimeError("OpenAI-compatible provider returned empty answer")

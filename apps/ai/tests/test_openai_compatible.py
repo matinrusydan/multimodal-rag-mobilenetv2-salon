@@ -660,3 +660,144 @@ async def test_agent_service_preserves_extra_content_on_tool_calls(monkeypatch) 
     assert assistant_echo["extra_content"] == {
         "google": {"thought_signature": "sig-123"}
     }
+
+
+def _gemini_gateway(monkeypatch, model: str) -> None:
+    monkeypatch.setattr(
+        settings,
+        "openai_base_url",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+    )
+    monkeypatch.setattr(settings, "openai_api_key", "AIza-test-key")
+    monkeypatch.setattr(settings, "openai_model_prefix", "")
+    monkeypatch.setattr(settings, "openai_model", model)
+    monkeypatch.setattr(settings_loader, "openai_compatible_config", lambda: None)
+
+
+def _completion(content: str, finish_reason: str = "stop") -> SimpleNamespace:
+    return SimpleNamespace(
+        status_code=200,
+        json=lambda: {
+            "choices": [
+                {"message": {"content": content}, "finish_reason": finish_reason}
+            ]
+        },
+    )
+
+
+@pytest.mark.asyncio
+async def test_generate_asks_gemini_for_minimal_reasoning_only(monkeypatch) -> None:
+    openai_compatible.clear_cooldowns()
+    sent: list[dict] = []
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        sent.append(json)
+        return _completion("Jawaban utuh.")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+    _gemini_gateway(monkeypatch, "gemini-3-flash-preview")
+    await openai_compatible.generate([{"role": "user", "content": "Tes"}])
+    assert sent[-1]["reasoning_effort"] == "minimal"
+
+    monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1")
+    monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+    await openai_compatible.generate([{"role": "user", "content": "Tes"}])
+    assert "reasoning_effort" not in sent[-1]
+
+
+@pytest.mark.asyncio
+async def test_gemini_gateway_skips_cut_off_reply_and_model_rejecting_effort(
+    monkeypatch,
+) -> None:
+    openai_compatible.clear_cooldowns()
+    try:
+        _gemini_gateway(monkeypatch, "gemini-3-flash-preview")
+        seen: list[tuple[str, str | None]] = []
+
+        async def fake_post(self, url, *, headers=None, json=None):
+            seen.append((json["model"], json.get("reasoning_effort")))
+            if json["model"] == "gemini-3-flash-preview":
+                return _completion("Selalu gunakan kond", finish_reason="length")
+            if json["model"] == "gemini-flash-lite-latest":
+                return SimpleNamespace(status_code=400, text="invalid", json=lambda: {})
+            return _completion("Jawaban utuh.")
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+        reply = await openai_compatible.generate([{"role": "user", "content": "Tes"}])
+
+        assert reply == "Jawaban utuh."
+        assert seen == [
+            ("gemini-3-flash-preview", "minimal"),
+            ("gemini-flash-lite-latest", "minimal"),
+            ("gemini-3.1-flash-lite-preview", "minimal"),
+        ]
+    finally:
+        openai_compatible.clear_cooldowns()
+
+
+@pytest.mark.asyncio
+async def test_generate_raises_when_every_reply_is_cut_off(monkeypatch) -> None:
+    openai_compatible.clear_cooldowns()
+
+    async def cut_off(self, url, *, headers=None, json=None):
+        return _completion("Selalu gunakan kond", finish_reason="length")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", cut_off)
+    try:
+        _gemini_gateway(monkeypatch, "gemini-3-flash-preview")
+        with pytest.raises(RuntimeError, match="cut off"):
+            await openai_compatible.generate([{"role": "user", "content": "Tes"}])
+
+        monkeypatch.setattr(settings, "openai_base_url", "https://openrouter.ai/api/v1")
+        monkeypatch.setattr(settings, "openai_model", "openai/gpt-4o-mini")
+        with pytest.raises(RuntimeError, match="cut off"):
+            await openai_compatible.generate([{"role": "user", "content": "Tes"}])
+    finally:
+        openai_compatible.clear_cooldowns()
+
+
+@pytest.mark.asyncio
+async def test_chat_completion_defaults_are_unchanged_for_other_callers(
+    monkeypatch,
+) -> None:
+    openai_compatible.clear_cooldowns()
+    _gemini_gateway(monkeypatch, "gemini-3-flash-preview")
+    sent: list[dict] = []
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        sent.append(json)
+        return _completion("Sebagian", finish_reason="length")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    message = await openai_compatible.chat_completion(
+        [{"role": "user", "content": "Tes"}]
+    )
+
+    assert message["content"] == "Sebagian"
+    assert "reasoning_effort" not in sent[0]
+    assert len(sent) == 1
+
+
+@pytest.mark.asyncio
+async def test_rag_service_never_shows_a_cut_off_reply(monkeypatch, tmp_path) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    _gemini_gateway(monkeypatch, "gemini-3-flash-preview")
+    openai_compatible.clear_cooldowns()
+
+    async def cut_off(self, url, *, headers=None, json=None):
+        return _completion("Selalu gunakan kond", finish_reason="length")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", cut_off)
+    try:
+        result = await rag_service.RagService().answer(
+            "Bagaimana memakai kondisioner bilas untuk rambut kering?",
+            live_services=False,
+            include_trace=True,
+        )
+    finally:
+        openai_compatible.clear_cooldowns()
+
+    assert result["_trace"]["generation_status"] == "llm_error_offline_fallback"
+    assert "Selalu gunakan kond" not in result["reply"]
+    assert "Kondisioner sesuai tipe rambut" in result["reply"]
