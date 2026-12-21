@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'TIEN SALON',
     description:
       'Layanan perawatan rambut profesional, analisis profil rambut AI, dan reservasi online TIEN SALON.',
-    start_url: '/home',
+    start_url: '/',
     display: 'standalone',
     background_color: '#FDF6F0',
     theme_color: '#52002F',

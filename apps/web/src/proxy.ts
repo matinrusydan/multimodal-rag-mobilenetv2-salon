@@ -1,11 +1,29 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 const SESSION_COOKIE = 'tien_session';
-
 const PROTECTED_PATHS = ['/admin', '/reservation', '/payment'];
+const CANONICAL_ORIGIN = 'https://tiensalon.my.id';
+const REDIRECT_HOSTS = new Set(['tien-salon.vercel.app', 'www.tiensalon.my.id']);
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const rawHost = (
+    request.headers.get('x-forwarded-host') ??
+    request.headers.get('host') ??
+    request.nextUrl.hostname
+  ).toLowerCase();
+  const host = rawHost.split(':')[0];
+
+  if (REDIRECT_HOSTS.has(host) && !pathname.startsWith('/api/')) {
+    const targetPath = pathname === '/home' || pathname === '/home/' ? '/' : pathname;
+    return NextResponse.redirect(new URL(`${targetPath}${search}`, CANONICAL_ORIGIN), 308);
+  }
+
+  if (pathname === '/home' || pathname === '/home/') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/';
+    return NextResponse.redirect(url, 308);
+  }
 
   if (!PROTECTED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
     return NextResponse.next();
@@ -24,6 +42,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

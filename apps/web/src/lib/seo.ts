@@ -190,7 +190,7 @@ export function buildHairSalonJsonLd(
     '@type': 'HairSalon',
     '@id': absoluteUrl('/#hairsalon'),
     name: salonInfo.name || SITE_NAME,
-    url: absoluteUrl('/home'),
+    url: absoluteUrl('/'),
     description:
       salonInfo.tagline ||
       'Layanan perawatan rambut profesional, konsultasi profil rambut AI, dan reservasi online TIEN SALON.',
@@ -220,6 +220,11 @@ export function buildHairSalonJsonLd(
         }
       : {}),
     ...(salonInfo.mapUrl ? { hasMap: salonInfo.mapUrl } : {}),
+    areaServed: [
+      { '@type': 'AdministrativeArea', name: 'Rajapolah' },
+      { '@type': 'City', name: 'Tasikmalaya' },
+      { '@type': 'AdministrativeArea', name: 'Jawa Barat' },
+    ],
     ...(openingHoursSpecification.length > 0 ? { openingHoursSpecification } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
     ...(services && services.length > 0
@@ -251,7 +256,7 @@ export function buildWebSiteJsonLd(): Record<string, unknown> {
     '@type': 'WebSite',
     '@id': absoluteUrl('/#website'),
     name: SITE_NAME,
-    url: absoluteUrl('/home'),
+    url: absoluteUrl('/'),
     inLanguage: 'id-ID',
     publisher: {
       '@id': absoluteUrl('/#hairsalon'),

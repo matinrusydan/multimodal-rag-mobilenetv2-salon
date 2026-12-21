@@ -8,13 +8,13 @@ export function Hero({ tagline }: { tagline?: string }) {
     <section className="hero-section relative z-20 overflow-visible">
       <div className="site-container hero-section__grid">
         <div className="section-heading relative z-10">
-          <p className="section-heading__eyebrow">Reservasi salon modern</p>
+          <p className="section-heading__eyebrow">Salon Rambut Modern · Rajapolah, Tasikmalaya</p>
           <h1>
             Tampil cantik dan percaya diri bersama <span>TIEN SALON</span>
           </h1>
           <p>
-            {text} Jelajahi katalog layanan, konsultasikan profil rambutmu, dan jadwalkan perawatan
-            dengan mudah.
+            {text} Studio perawatan rambut di Rajapolah, Tasikmalaya dengan katalog layanan lengkap,
+            konsultasi profil rambut AI, dan reservasi mudah.
           </p>
           <div className="hero-section__actions">
             <Button href="/reservation" size="lg">

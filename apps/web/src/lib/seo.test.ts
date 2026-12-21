@@ -101,6 +101,12 @@ describe('seo helpers', () => {
     const hairSalon = buildHairSalonJsonLd(salonInfo, services);
     expect(hairSalon['@type']).toBe('HairSalon');
     expect(hairSalon.name).toBe('TIEN SALON');
+    expect(hairSalon.url).toBe('https://tiensalon.my.id/');
+    expect(hairSalon.areaServed).toEqual([
+      { '@type': 'AdministrativeArea', name: 'Rajapolah' },
+      { '@type': 'City', name: 'Tasikmalaya' },
+      { '@type': 'AdministrativeArea', name: 'Jawa Barat' },
+    ]);
     expect(hairSalon.address).toMatchObject({
       '@type': 'PostalAddress',
       postalCode: '46155',

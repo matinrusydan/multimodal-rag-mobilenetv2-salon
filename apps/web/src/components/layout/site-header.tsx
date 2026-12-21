@@ -34,7 +34,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
   const handleLogout = () => {
     logout();
     setIsOpen(false);
-    router.push('/home');
+    router.push('/');
   };
 
   const renderLinks = (isMobile = false) => (
@@ -55,7 +55,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
   return (
     <header className={cn('site-header', className)}>
       <div className="site-container site-header__inner">
-        <BrandLogo href="/home" />
+        <BrandLogo href="/" />
         <nav className="site-header__nav" aria-label="Navigasi utama">
           {renderLinks()}
         </nav>

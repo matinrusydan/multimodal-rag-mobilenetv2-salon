@@ -17,11 +17,11 @@ export default function ErrorPage({
         <EmptyState
           icon={<RotateCcw size={28} />}
           title="Terjadi kesalahan tampilan."
-          description="Error boundary statis ini menjaga pengalaman portfolio tetap jelas."
+          description="Maaf, terjadi gangguan saat memuat halaman. Silakan coba lagi."
         />
         <div className="not-found-actions">
           <Button onClick={reset}>Coba Lagi</Button>
-          <Button href="/home" variant="outline">
+          <Button href="/" variant="outline">
             Kembali ke Beranda
           </Button>
         </div>

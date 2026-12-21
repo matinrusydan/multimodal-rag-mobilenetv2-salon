@@ -16,16 +16,16 @@ import {
 } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Kontak & Lokasi',
+  title: 'Lokasi & Kontak Salon Rajapolah, Tasikmalaya',
   description:
-    'Alamat studio TIEN SALON di Rajapolah, Tasikmalaya, jam operasional, peta lokasi, dan kontak WhatsApp resmi.',
+    'Alamat TIEN SALON di Jl. Raya Rajapolah, Tasikmalaya 46155, jam buka harian 07.00–20.00, peta Google Maps, & reservasi WhatsApp.',
   alternates: {
     canonical: '/contact',
   },
   openGraph: {
-    title: 'Kontak & Lokasi | TIEN SALON',
+    title: 'Lokasi & Kontak Salon Rajapolah, Tasikmalaya | TIEN SALON',
     description:
-      'Alamat studio TIEN SALON di Rajapolah, Tasikmalaya, jam operasional, peta lokasi, dan kontak WhatsApp resmi.',
+      'Alamat TIEN SALON di Jl. Raya Rajapolah, Tasikmalaya 46155, jam buka harian 07.00–20.00, peta Google Maps, & reservasi WhatsApp.',
     url: '/contact',
     images: [
       {
@@ -86,7 +86,7 @@ export default async function ContactPage() {
             },
             buildHairSalonJsonLd(salonInfo),
             buildBreadcrumbJsonLd([
-              { name: 'Beranda', path: '/home' },
+              { name: 'Beranda', path: '/' },
               { name: 'Kontak', path: '/contact' },
             ]),
           ],

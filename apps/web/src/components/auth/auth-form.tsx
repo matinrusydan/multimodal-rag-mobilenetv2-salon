@@ -90,7 +90,7 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
       }
 
       notifyAuthChange();
-      router.push(redirect || '/home');
+      router.push(redirect || '/');
     } catch {
       setError('Terjadi kesalahan jaringan. Silakan coba lagi.');
     } finally {

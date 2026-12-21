@@ -80,7 +80,7 @@ export default async function ServiceDetailPage({ params }: ServiceDetailPagePro
           '@graph': [
             buildServiceJsonLd(service),
             buildBreadcrumbJsonLd([
-              { name: 'Beranda', path: '/home' },
+              { name: 'Beranda', path: '/' },
               { name: 'Layanan', path: '/services' },
               { name: service.name, path: `/services/${service.slug}` },
             ]),

@@ -27,7 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     user.type === 0 ||
     ADMIN_RESOURCES.some((resource) => user.permissions.includes(`${resource}.read`));
   if (!canAdmin) {
-    redirect('/home');
+    redirect('/');
   }
 
   return (

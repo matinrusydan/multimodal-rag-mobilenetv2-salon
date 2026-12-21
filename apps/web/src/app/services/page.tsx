@@ -7,16 +7,16 @@ import { getServices } from '@/lib/catalog';
 import { DEFAULT_OG_IMAGE, absoluteUrl, buildBreadcrumbJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Katalog Layanan Rambut',
+  title: 'Layanan Salon Rambut Rajapolah, Tasikmalaya',
   description:
-    'Jelajahi katalog layanan perawatan rambut TIEN SALON lengkap dengan estimasi durasi, manfaat, dan tarif transparan.',
+    'Daftar layanan salon rambut TIEN SALON Rajapolah, Tasikmalaya: hair spa, potong rambut, smoothing keratin, coloring, & scalp detox.',
   alternates: {
     canonical: '/services',
   },
   openGraph: {
-    title: 'Katalog Layanan Rambut | TIEN SALON',
+    title: 'Layanan Salon Rambut Rajapolah, Tasikmalaya | TIEN SALON',
     description:
-      'Jelajahi katalog layanan perawatan rambut TIEN SALON lengkap dengan estimasi durasi, manfaat, dan tarif transparan.',
+      'Daftar layanan salon rambut TIEN SALON Rajapolah, Tasikmalaya: hair spa, potong rambut, smoothing keratin, coloring, & scalp detox.',
     url: '/services',
     images: [
       {
@@ -57,7 +57,7 @@ export default async function ServicesPage() {
               },
             },
             buildBreadcrumbJsonLd([
-              { name: 'Beranda', path: '/home' },
+              { name: 'Beranda', path: '/' },
               { name: 'Layanan', path: '/services' },
             ]),
           ],

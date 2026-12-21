@@ -14,7 +14,6 @@ type AppShellProps = {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const isSplash = pathname === '/';
   const isAuth = pathname.startsWith('/auth');
   const isAdmin = pathname.startsWith('/admin');
 
@@ -22,7 +21,7 @@ export function AppShell({ children }: AppShellProps) {
     return <div className="w-full min-h-screen">{children}</div>;
   }
 
-  if (isSplash || isAuth) {
+  if (isAuth) {
     return (
       <LayoutGroup id="auth-flow">
         <AnimatePresence mode="popLayout" initial={false}>

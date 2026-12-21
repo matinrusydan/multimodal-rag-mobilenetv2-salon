@@ -47,7 +47,7 @@ export default function ConsultPage() {
               },
             },
             buildBreadcrumbJsonLd([
-              { name: 'Beranda', path: '/home' },
+              { name: 'Beranda', path: '/' },
               { name: 'Konsultasi', path: '/consult' },
             ]),
           ],

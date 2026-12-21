@@ -22,7 +22,7 @@ export function GuardRedirect({
   requireReservation = false,
   requirePayment = false,
   reservationRedirect = '/reservation',
-  missingFlowRedirect = '/home',
+  missingFlowRedirect = '/',
 }: GuardRedirectProps) {
   const router = useRouter();
   const { isLoggedIn, isReady } = useAuth();

@@ -13,7 +13,7 @@ export default function NotFoundPage() {
           description="Halaman yang kamu cari tidak tersedia atau telah dipindahkan."
         />
         <div className="not-found-actions">
-          <Button href="/home">Kembali ke Beranda</Button>
+          <Button href="/">Kembali ke Beranda</Button>
           <Button href="/services" variant="outline">
             Lihat Layanan Kami
           </Button>

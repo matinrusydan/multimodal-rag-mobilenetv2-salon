@@ -82,7 +82,7 @@ export function SuccessPage() {
         <p>Total dibayar: {formatRupiah(payment.amount)}</p>
       </div>
       <div className="summary-card__actions">
-        <Button href="/home">Kembali ke Beranda</Button>
+        <Button href="/">Kembali ke Beranda</Button>
         <Button variant="outline" onClick={() => router.push('/reservation')}>
           Buat Reservasi Lagi
         </Button>

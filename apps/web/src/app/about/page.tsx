@@ -107,7 +107,7 @@ export default async function AboutPage() {
             },
             buildHairSalonJsonLd(salonInfo),
             buildBreadcrumbJsonLd([
-              { name: 'Beranda', path: '/home' },
+              { name: 'Beranda', path: '/' },
               { name: 'Tentang', path: '/about' },
             ]),
           ],

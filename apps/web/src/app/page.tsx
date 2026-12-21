@@ -1,28 +1,59 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
+import { CTABanner } from '@/components/sections/cta-banner';
+import { FeaturedServices } from '@/components/sections/featured-services';
+import { Hero } from '@/components/sections/hero';
+import { Testimonials } from '@/components/sections/testimonials';
+import { WhyChooseUs } from '@/components/sections/why-choose-us';
+import { JsonLd } from '@/components/seo/json-ld';
 import { SplashScreen } from '@/components/splash/splash-screen';
+import { getServices } from '@/lib/catalog';
+import { getSalonInfo } from '@/lib/salon-info';
+import { DEFAULT_OG_IMAGE, buildHairSalonJsonLd, buildWebSiteJsonLd } from '@/lib/seo';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'TIEN SALON — Salon Perawatan Rambut & Konsultasi AI',
+  title: {
+    absolute: 'TIEN SALON — Salon Rambut Rajapolah, Tasikmalaya & Konsultasi AI',
+  },
   description:
-    'Perawatan rambut profesional, konsultasi profil rambut AI, dan reservasi online di TIEN SALON Rajapolah, Tasikmalaya.',
+    'Salon perawatan rambut profesional di Rajapolah, Tasikmalaya: hair spa, haircut, keratin smoothing, konsultasi AI, & reservasi online.',
   alternates: {
-    canonical: '/home',
+    canonical: '/',
+  },
+  openGraph: {
+    title: 'TIEN SALON — Salon Rambut Rajapolah, Tasikmalaya & Konsultasi AI',
+    description:
+      'Salon perawatan rambut profesional di Rajapolah, Tasikmalaya: hair spa, haircut, keratin smoothing, konsultasi AI, & reservasi online.',
+    url: '/',
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: 'TIEN SALON — Salon Rambut Rajapolah, Tasikmalaya',
+      },
+    ],
   },
 };
 
-export default function SplashPage() {
+export default async function HomePage() {
+  const [salonInfo, services] = await Promise.all([getSalonInfo(), getServices()]);
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [buildWebSiteJsonLd(), buildHairSalonJsonLd(salonInfo, services)],
+        }}
+      />
       <SplashScreen />
-      <nav aria-label="Tautan utama TIEN SALON" className="sr-only">
-        <Link href="/home">Beranda TIEN SALON</Link>
-        <Link href="/services">Katalog Layanan Rambut</Link>
-        <Link href="/consult">Konsultasi Rambut AI</Link>
-        <Link href="/about">Tentang TIEN SALON</Link>
-        <Link href="/contact">Kontak dan Lokasi Studio</Link>
-      </nav>
+      <Hero tagline={salonInfo.tagline} />
+      <FeaturedServices services={services} />
+      <WhyChooseUs />
+      <Testimonials />
+      <CTABanner />
     </>
   );
 }

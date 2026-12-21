@@ -30,7 +30,7 @@ export function ServiceDetail({ service }: ServiceDetailProps) {
   return (
     <article className="site-container service-detail">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link href="/home">Home</Link>
+        <Link href="/">Beranda</Link>
         <ChevronRight size={16} />
         <Link href="/services">Layanan</Link>
         <ChevronRight size={16} />

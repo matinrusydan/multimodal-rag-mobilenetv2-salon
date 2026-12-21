@@ -24,7 +24,7 @@ export function AuthPage() {
 
   useEffect(() => {
     if (isReady && isLoggedIn) {
-      router.replace(redirect || '/home');
+      router.replace(redirect || '/');
     }
   }, [isLoggedIn, isReady, redirect, router]);
 
@@ -36,7 +36,7 @@ export function AuthPage() {
     <div className="auth-figma-page">
       <div className="auth-figma-flow">
         <div className="auth-figma-back-wrap">
-          <Link href="/home" className="auth-figma-back-link">
+          <Link href="/" className="auth-figma-back-link">
             <ArrowLeft size={16} />
             Kembali ke Beranda
           </Link>

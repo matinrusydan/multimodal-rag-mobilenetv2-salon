@@ -20,7 +20,7 @@ export const SESSION_KEYS = {
 } as const;
 
 export const NAV_ITEMS = [
-  { label: 'Beranda', href: '/home' },
+  { label: 'Beranda', href: '/' },
   { label: 'Layanan', href: '/services' },
   { label: 'Konsultasi', href: '/consult' },
   { label: 'Tentang', href: '/about' },

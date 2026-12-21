@@ -42,13 +42,13 @@ export function SiteFooter({ className }: SiteFooterProps) {
     <footer className={cn('site-footer', className)}>
       <div className="site-container site-footer__grid">
         <div className="site-footer__brand">
-          <BrandLogo href="/home" />
+          <BrandLogo href="/" />
           <p>{salonInfo.tagline}</p>
           <Button href="/reservation">Reservasi Sekarang</Button>
         </div>
         <div className="site-footer__column">
           <h3>Navigasi</h3>
-          <Link href="/home">Beranda</Link>
+          <Link href="/">Beranda</Link>
           <Link href="/services">Layanan</Link>
           <Link href="/consult">Konsultasi AI</Link>
           <Link href="/about">Tentang</Link>

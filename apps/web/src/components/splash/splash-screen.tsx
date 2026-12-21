@@ -2,10 +2,11 @@
 
 import { motion, useAnimation } from 'framer-motion';
 import { Kalnia } from 'next/font/google';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const kalnia = Kalnia({ weight: '400', subsets: ['latin'] });
+
+const SPLASH_SEEN_KEY = 'tien_splash_seen';
 
 const svgVariants = {
   hidden: { opacity: 1 },
@@ -93,15 +94,33 @@ const textVariants = {
 };
 
 export function SplashScreen() {
-  const router = useRouter();
+  const [phase, setPhase] = useState<'idle' | 'playing' | 'exiting'>('idle');
   const svgControls = useAnimation();
   const logoControls = useAnimation();
   const shadowControls = useAnimation();
   const textControls = useAnimation();
 
   useEffect(() => {
-    let isMounted = true;
+    if (typeof window === 'undefined') return;
+    if (window.navigator.webdriver === true) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    try {
+      if (window.sessionStorage.getItem(SPLASH_SEEN_KEY) === '1') {
+        return;
+      }
+      window.sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+    } catch {
+      // Ignore storage access errors in private browsing modes.
+    }
+
+    setPhase('playing');
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'playing') return;
+
+    let isMounted = true;
     const wait = (duration: number) =>
       new Promise((resolve) => {
         window.setTimeout(resolve, duration);
@@ -129,20 +148,38 @@ export function SplashScreen() {
       await wait(650);
       if (!isMounted) return;
 
-      router.replace('/home');
+      setPhase('exiting');
     };
 
-    startAnimationSequence();
+    void startAnimationSequence();
 
     return () => {
       isMounted = false;
     };
-  }, [router, svgControls, logoControls, shadowControls, textControls]);
+  }, [phase, svgControls, logoControls, shadowControls, textControls]);
+
+  useEffect(() => {
+    if (phase !== 'exiting') return;
+    const timer = window.setTimeout(() => {
+      setPhase('idle');
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  if (phase === 'idle') {
+    return null;
+  }
 
   return (
-    <main
-      className="min-h-screen flex justify-center items-center"
+    <motion.div
+      className={`fixed inset-0 z-[100] flex flex-col justify-center items-center ${
+        phase === 'exiting' ? 'pointer-events-none' : ''
+      }`}
       style={{ backgroundColor: 'var(--auth-background)' }}
+      initial={{ opacity: 1 }}
+      animate={{ opacity: phase === 'exiting' ? 0 : 1 }}
+      transition={{ duration: 0.35, ease: 'easeOut' }}
+      aria-hidden="true"
     >
       <div className="flex items-center gap-3">
         <motion.div
@@ -265,7 +302,7 @@ export function SplashScreen() {
           />
         </motion.div>
 
-        <motion.h1
+        <motion.p
           className={`text-5xl font-bold whitespace-nowrap ${kalnia.className} overflow-hidden`}
           style={{
             backgroundImage:
@@ -279,8 +316,8 @@ export function SplashScreen() {
           initial="hidden"
         >
           TIEN SALON
-        </motion.h1>
+        </motion.p>
       </div>
-    </main>
+    </motion.div>
   );
 }
