@@ -16,8 +16,9 @@ export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const isAuth = pathname.startsWith('/auth');
   const isAdmin = pathname.startsWith('/admin');
+  const isConnect = pathname === '/connect' || pathname.startsWith('/connect/');
 
-  if (isAdmin) {
+  if (isAdmin || isConnect) {
     return <div className="w-full min-h-screen">{children}</div>;
   }
 

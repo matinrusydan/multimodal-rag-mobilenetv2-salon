@@ -53,4 +53,17 @@ describe('AppShell', () => {
 
     expect(screen.getByRole('button', { name: 'sidebar-state:1' })).toBeInTheDocument();
   });
+
+  it('merender rute /connect secara terpisah tanpa SiteHeader maupun SiteFooter', () => {
+    mockPathname = '/connect';
+    render(
+      <AppShell>
+        <div>konten-connect</div>
+      </AppShell>,
+    );
+
+    expect(screen.getByText('konten-connect')).toBeInTheDocument();
+    expect(screen.queryByText('Header')).not.toBeInTheDocument();
+    expect(screen.queryByText('Footer')).not.toBeInTheDocument();
+  });
 });

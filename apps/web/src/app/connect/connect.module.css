@@ -1,0 +1,362 @@
+.connectPage {
+  min-height: 100dvh;
+  background-color: #faf6f0;
+  color: #22151c;
+  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.connectPage a[href],
+.connectPage button {
+  cursor: pointer;
+}
+
+.connectPage button:disabled,
+.connectPage [aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.pageShell {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  padding: 1.5rem 1rem 2.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.masthead {
+  min-width: 0;
+}
+
+.brandLockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.brandName {
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #22151c;
+}
+
+.mastheadHeading {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: clamp(1.9rem, 5.2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #22151c;
+  overflow-wrap: break-word;
+}
+
+.mastheadLead {
+  margin: 0;
+  color: #5c4954;
+  font-size: 1rem;
+  max-width: 34ch;
+  overflow-wrap: break-word;
+}
+
+.optionsStack {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+/* Option 01 (top): flagship dark plum focal card with single directional elevation */
+.optionPrimary {
+  min-width: 0;
+  background-color: #3b111a;
+  color: #ffffff;
+  border-radius: 1.25rem;
+  padding: 1.5rem 1.375rem;
+  box-shadow: 0 18px 40px rgba(59, 17, 26, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.optionIndexPrimary {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #f7d9e7;
+  border-bottom: 1px solid rgba(247, 217, 231, 0.35);
+  padding-bottom: 0.5rem;
+}
+
+.optionPrimaryHeading {
+  margin: 0;
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: clamp(1.5rem, 3.8vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.18;
+  color: #ffffff;
+  overflow-wrap: break-word;
+}
+
+.optionCopyPrimary {
+  margin: 0;
+  font-size: 0.96875rem;
+  line-height: 1.6;
+  color: #f7d9e7;
+  overflow-wrap: break-word;
+}
+
+.optionActionGroup {
+  margin-top: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.ctaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.125rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  font-size: 0.96875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  width: 100%;
+}
+
+.ctaBtn svg {
+  flex-shrink: 0;
+}
+
+.ctaPrimary {
+  background-color: #ffffff;
+  color: #3b111a;
+  border: 1.5px solid #ffffff;
+}
+
+.ctaPrimary:hover {
+  background-color: #f7d9e7;
+  border-color: #f7d9e7;
+  color: #22151c;
+}
+
+.ctaPrimary:active {
+  background-color: #e8b4b8;
+  border-color: #e8b4b8;
+  color: #22151c;
+}
+
+.ctaPrimary:focus-visible {
+  outline: 3px solid #f7d9e7;
+  outline-offset: 3px;
+}
+
+.emptyNoticePrimary {
+  margin: 0;
+  color: #f7d9e7;
+  border: 1px dashed rgba(247, 217, 231, 0.65);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+/* Option 02 (below): flat crisp white card contrasting in surface, elevation, and layout */
+.optionSecondary {
+  min-width: 0;
+  background-color: #ffffff;
+  color: #22151c;
+  border: 1px solid #9a7d8d;
+  border-radius: 1rem;
+  padding: 1.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.optionIndexSecondary {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #5c4954;
+  border-bottom: 1px solid #9a7d8d;
+  padding-bottom: 0.45rem;
+}
+
+.optionSecondaryBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.optionSecondaryText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.optionSecondaryHeading {
+  margin: 0;
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: clamp(1.3rem, 3.2vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #22151c;
+  overflow-wrap: break-word;
+}
+
+.optionCopySecondary {
+  margin: 0;
+  font-size: 0.96875rem;
+  line-height: 1.6;
+  color: #5c4954;
+  overflow-wrap: break-word;
+}
+
+.ctaSecondary {
+  background-color: #ffffff;
+  color: #951555;
+  border: 1.5px solid #951555;
+  min-height: 3rem;
+}
+
+.ctaSecondary:hover {
+  background-color: #951555;
+  color: #ffffff;
+  border-color: #951555;
+}
+
+.ctaSecondary:active {
+  background-color: #6f123f;
+  color: #ffffff;
+  border-color: #6f123f;
+}
+
+.ctaSecondary:focus-visible {
+  outline: 3px solid #951555;
+  outline-offset: 3px;
+}
+
+.emptyNoticeSecondary {
+  margin: 0;
+  color: #5c4954;
+  border: 1px dashed #9a7d8d;
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.salonFooter {
+  min-width: 0;
+  border-top: 1px solid #8c6d7e;
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: #5c4954;
+  overflow-wrap: break-word;
+}
+
+.salonFooter p {
+  margin: 0;
+}
+
+/* Motion Dial 1: hover/active transitions only, strictly gated by user preference */
+@media (prefers-reduced-motion: no-preference) {
+  .ctaBtn {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform
+      120ms ease;
+  }
+
+  .ctaBtn:active {
+    transform: translateY(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaBtn {
+    transition: none;
+  }
+}
+
+/* State 2: Tablet layout (600px+): inline primary button & split horizontal secondary row */
+@media (min-width: 600px) {
+  .pageShell {
+    padding: 2.5rem 1.75rem 3rem;
+    gap: 1.75rem;
+  }
+
+  .optionPrimary {
+    padding: 2rem;
+  }
+
+  .ctaBtn {
+    width: auto;
+    align-self: flex-start;
+    min-width: 15rem;
+  }
+
+  .optionSecondary {
+    padding: 1.625rem 1.75rem;
+  }
+
+  .optionSecondaryBody {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem;
+    align-items: end;
+  }
+
+  .ctaSecondary {
+    min-width: 14rem;
+  }
+}
+
+/* State 3: Desktop editorial spread (900px+): brand masthead left, strict Instagram-top stack right */
+@media (min-width: 900px) {
+  .pageShell {
+    width: min(100%, 61.25rem);
+    padding: 3.5rem 2rem;
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+    row-gap: 2rem;
+    align-items: start;
+  }
+
+  .masthead {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 0.5rem;
+  }
+
+  .optionsStack {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: 1.5rem;
+  }
+
+  .salonFooter {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+  }
+}
