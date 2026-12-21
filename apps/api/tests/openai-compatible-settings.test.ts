@@ -258,4 +258,21 @@ describe('OpenAI-compatible settings service & routes', () => {
     });
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it('returns descriptive HTTP 503 high-demand error on testInference', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('high demand', { status: 503 }));
+
+    const { settingsService } = await import('../src/services/SettingsService');
+    const result = await settingsService.testOpenAICompatibleConnection({
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      apiKey: 'AIza-test-key',
+      model: 'gemini-3.1-flash-lite',
+      testInference: true,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.method).toBe('chat');
+    expect(result.error).toContain('HTTP 503');
+    expect(result.error).toContain('high demand');
+  });
 });

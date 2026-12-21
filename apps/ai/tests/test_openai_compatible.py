@@ -496,3 +496,167 @@ async def test_preflight_reports_prefix_and_db_override_without_leaking_key(
     assert gen["model_prefix_configured"] is True
     assert gen["api_key_configured"] is True
     assert "sk-db-never-leak-this" not in json.dumps(report)
+
+
+@pytest.mark.asyncio
+async def test_chat_completion_retries_once_on_503_for_generic_gateway(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "openai_base_url", "https://gateway.example.test/v1")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-secret-retry-never-leak")
+    monkeypatch.setattr(settings, "openai_model_prefix", "")
+    monkeypatch.setattr(settings, "openai_model", "gpt-4o-mini")
+    monkeypatch.setattr(settings_loader, "openai_compatible_config", lambda: None)
+
+    attempts: list[str] = []
+
+    async def fake_post(self, url, *, headers=None, json=None):
+        attempts.append(json["model"])
+        if len(attempts) == 1:
+            return SimpleNamespace(status_code=503, text="overloaded", json=lambda: {})
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "choices": [{"message": {"content": "Berhasil setelah retry."}}]
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    reply = await openai_compatible.generate([{"role": "user", "content": "Halo"}])
+    assert reply == "Berhasil setelah retry."
+    assert len(attempts) == 2
+
+
+@pytest.mark.asyncio
+async def test_gemini_openai_gateway_falls_back_on_503_and_tracks_cooldown(
+    monkeypatch,
+) -> None:
+    openai_compatible.clear_cooldowns()
+    try:
+        monkeypatch.setattr(
+            settings,
+            "openai_base_url",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+        )
+        monkeypatch.setattr(settings, "openai_api_key", "AIza-test-key")
+        monkeypatch.setattr(settings, "openai_model_prefix", "")
+        monkeypatch.setattr(settings, "openai_model", "gemini-3.1-flash-lite")
+        monkeypatch.setattr(settings_loader, "openai_compatible_config", lambda: None)
+
+        seen_models: list[str] = []
+
+        async def fake_post(self, url, *, headers=None, json=None):
+            seen_models.append(json["model"])
+            if json["model"] == "gemini-3.1-flash-lite":
+                return SimpleNamespace(
+                    status_code=503, text="high demand", json=lambda: {}
+                )
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {
+                    "choices": [{"message": {"content": "Jawaban dari fallback."}}]
+                },
+            )
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+        reply1 = await openai_compatible.generate(
+            [{"role": "user", "content": "Tes 1"}]
+        )
+        assert reply1 == "Jawaban dari fallback."
+        assert seen_models == ["gemini-3.1-flash-lite", "gemini-3-flash-preview"]
+
+        seen_models.clear()
+        reply2 = await openai_compatible.generate(
+            [{"role": "user", "content": "Tes 2"}]
+        )
+        assert reply2 == "Jawaban dari fallback."
+        assert seen_models == ["gemini-3-flash-preview"]
+
+        settings_loader.invalidate()
+        seen_models.clear()
+        reply3 = await openai_compatible.generate(
+            [{"role": "user", "content": "Tes 3"}]
+        )
+        assert reply3 == "Jawaban dari fallback."
+        assert seen_models == ["gemini-3.1-flash-lite", "gemini-3-flash-preview"]
+    finally:
+        openai_compatible.clear_cooldowns()
+
+
+@pytest.mark.asyncio
+async def test_agent_service_retrieves_runtime_corpus_and_live_services(
+    monkeypatch, tmp_path
+) -> None:
+    _configure_runtime_bundle(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        settings, "rag_corpus_file", tmp_path / "missing" / "corpus.json"
+    )
+    monkeypatch.setattr(settings, "rag_live_services", True)
+
+    from app.rag import live_services
+
+    monkeypatch.setattr(
+        live_services,
+        "load_services",
+        AsyncMock(
+            return_value=[
+                {
+                    "id": "live:services:1",
+                    "source_type": "db",
+                    "file": "services.live.json",
+                    "section": "Signature Hair Spa",
+                    "fields": {"name": "Signature Hair Spa"},
+                    "text": "Layanan aktif: Signature Hair Spa\nHarga reguler: Rp325,000\nPerawatan rambut kering.",
+                }
+            ]
+        ),
+    )
+
+    contexts = await agent_service.AgentService()._retrieve_context(
+        "Signature Hair Spa untuk rambut kering"
+    )
+    assert contexts
+    joined = "\n".join(contexts)
+    assert "Signature Hair Spa" in joined
+
+
+@pytest.mark.asyncio
+async def test_agent_service_preserves_extra_content_on_tool_calls(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "ai_llm_provider", "openai_compatible")
+    svc = agent_service.AgentService()
+    monkeypatch.setattr(
+        agent_service, "execute_tool", AsyncMock(return_value={"ok": True, "count": 6})
+    )
+
+    recorded_turns: list[list[dict]] = []
+    calls = iter(
+        [
+            {
+                "role": "assistant",
+                "content": "",
+                "extra_content": {"google": {"thought_signature": "sig-123"}},
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "get_services_summary", "arguments": "{}"},
+                    }
+                ],
+            },
+            {"role": "assistant", "content": "Ada 6 layanan aktif."},
+        ]
+    )
+
+    async def fake_completion(messages, *args, **kwargs):
+        recorded_turns.append([dict(m) for m in messages])
+        return next(calls)
+
+    monkeypatch.setattr(openai_compatible, "chat_completion", fake_completion)
+    res = await svc._call_openai_compatible_with_tools("Ada berapa layanan?", [], [])
+    assert res["reply"] == "Ada 6 layanan aktif."
+    assert len(recorded_turns) == 2
+    assistant_echo = recorded_turns[1][2]
+    assert assistant_echo["extra_content"] == {
+        "google": {"thought_signature": "sig-123"}
+    }

@@ -56,8 +56,41 @@ class AgentService:
         try:
             if settings.rag_retrieval_provider in {"bm25", "bm25_source_balanced"}:
                 from app.rag.bm25_retrieval import retrieve
+                from app.rag.corpus_loader import load_corpus
 
-                return [d.snippet or "" for d in retrieve(query, self.top_k)]
+                corpus: list[dict] = []
+                corpus_path = (
+                    settings.rag_runtime_corpus_file or settings.rag_corpus_file
+                )
+                try:
+                    corpus = load_corpus(
+                        corpus_path,
+                        require_manifest=settings.rag_runtime_corpus_file is not None,
+                    )
+                    if settings.rag_live_services:
+                        corpus = [d for d in corpus if d.get("source_type") != "db"]
+                except Exception as exc:
+                    logger.warning(
+                        "retrieve korpus gagal (%s)",
+                        type(exc).__name__,
+                    )
+                    corpus = []
+
+                if settings.rag_live_services:
+                    from app.rag.live_services import load_services
+
+                    try:
+                        corpus.extend(await load_services())
+                    except Exception as exc:
+                        logger.warning(
+                            "retrieve layanan live gagal (%s)",
+                            type(exc).__name__,
+                        )
+
+                if not corpus:
+                    return []
+                docs = retrieve(query, self.top_k, corpus=corpus)
+                return [d.snippet or "" for d in docs if d.snippet]
             embedding = (await embed([query]))[0]
             docs = await self.retriever.retrieve(embedding, top_k=self.top_k)
             return [d.snippet or "" for d in docs if d.snippet]
@@ -296,13 +329,14 @@ class AgentService:
                     raise RuntimeError("OpenAI-compatible agent returned no answer")
                 return {"reply": reply, "tool_trace": tool_trace}
 
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": message.get("content") or "",
-                    "tool_calls": calls,
-                }
-            )
+            assistant_msg: dict = {
+                "role": "assistant",
+                "content": message.get("content") or "",
+                "tool_calls": calls,
+            }
+            if "extra_content" in message:
+                assistant_msg["extra_content"] = message["extra_content"]
+            messages.append(assistant_msg)
             for call in calls:
                 fn = call.get("function") or {}
                 name = fn.get("name", "")
@@ -371,7 +405,9 @@ class AgentService:
                 tool_trace = out.get("tool_trace", [])
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
-                    "LLM agent gagal (%s); fallback offline", type(exc).__name__
+                    "LLM agent gagal (%s: %s); fallback offline",
+                    type(exc).__name__,
+                    str(exc)[:180],
                 )
                 reply = self._offline_reply(query, context)
 

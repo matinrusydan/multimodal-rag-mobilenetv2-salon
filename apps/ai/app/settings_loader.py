@@ -143,3 +143,6 @@ def invalidate() -> None:
     _CACHE.pop("gemini", None)
     _CACHE.pop("crawl_targets", None)
     _CACHE.pop("openai_compatible", None)
+    from app.rag import openai_compatible
+
+    openai_compatible.clear_cooldowns()

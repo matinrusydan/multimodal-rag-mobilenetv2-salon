@@ -734,8 +734,9 @@ export function SettingsManager() {
         </label>
       </div>
       <p className="muted-text">
-        Key disimpan di database. Brain engine (apps/ai) membacanya otomatis untuk embedding &amp;
-        LLM.
+        Khusus mode lokal/pengembangan (AI_LLM_PROVIDER=gemini). Pada produksi Vercel
+        (openai_compatible), aktifkan Gemini melalui bagian OpenAI-Compatible LLM di atas dengan
+        Base URL https://generativelanguage.googleapis.com/v1beta/openai.
       </p>
     </section>
   );

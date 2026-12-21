@@ -555,8 +555,14 @@ export class SettingsService {
         statusError = 'Model tidak valid atau payload ditolak gateway.';
       } else if (chatRes.status === 404) {
         statusError = 'Endpoint /chat/completions atau model tidak ditemukan (HTTP 404).';
+      } else if (chatRes.status === 429) {
+        statusError =
+          'Rate limit atau kuota API Key tercapai (HTTP 429). Coba lagi nanti atau ganti model.';
+      } else if (chatRes.status === 503) {
+        statusError =
+          'Model sedang mengalami lonjakan trafik / high demand (HTTP 503). Coba lagi atau pilih model lain (mis. gemini-3-flash-preview / gemini-flash-lite-latest).';
       } else if (chatRes.status >= 500) {
-        statusError = 'Server gateway LLM sedang bermasalah.';
+        statusError = `Server gateway LLM sedang bermasalah (HTTP ${chatRes.status}).`;
       }
 
       return {

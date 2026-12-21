@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
+import time
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -10,7 +13,61 @@ import httpx
 from app import settings_loader
 from app.config import settings
 
+logger = logging.getLogger(__name__)
+
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_RETRIABLE_STATUSES = frozenset({429, 502, 503, 504})
+_GEMINI_OPENAI_HOST = "generativelanguage.googleapis.com"
+_GEMINI_FALLBACK_MODELS = (
+    "gemini-3-flash-preview",
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+)
+_MODEL_COOLDOWN: dict[tuple[str, str], float] = {}
+_COOLDOWN_SECONDS = 60.0
+
+
+def clear_cooldowns() -> None:
+    """Reset transient per-model cooldown state."""
+    _MODEL_COOLDOWN.clear()
+
+
+def _model_key(url: str, model_name: str) -> tuple[str, str]:
+    clean_model = model_name.strip().lstrip("/").removeprefix("models/")
+    return ((urlsplit(url).hostname or "").lower(), clean_model)
+
+
+def _model_in_cooldown(url: str, model_name: str) -> bool:
+    deadline = _MODEL_COOLDOWN.get(_model_key(url, model_name))
+    if deadline is None:
+        return False
+    if time.monotonic() >= deadline:
+        _MODEL_COOLDOWN.pop(_model_key(url, model_name), None)
+        return False
+    return True
+
+
+def _mark_cooldown(url: str, model_name: str) -> None:
+    _MODEL_COOLDOWN[_model_key(url, model_name)] = time.monotonic() + _COOLDOWN_SECONDS
+
+
+def _candidate_models(url: str, chosen_model: str) -> list[str]:
+    if (urlsplit(url).hostname or "").lower() != _GEMINI_OPENAI_HOST:
+        return [chosen_model]
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for raw in (chosen_model, *_GEMINI_FALLBACK_MODELS):
+        clean = raw.strip().lstrip("/")
+        dedup_key = clean.removeprefix("models/")
+        if not clean or dedup_key in seen:
+            continue
+        seen.add(dedup_key)
+        ordered.append(clean)
+    ready = [m for m in ordered if not _model_in_cooldown(url, m)]
+    cooling = [m for m in ordered if _model_in_cooldown(url, m)]
+    return ready + cooling
 
 
 def normalize_prefix(prefix: str | None) -> str:
@@ -179,11 +236,99 @@ async def chat_completion(
     if tools:
         payload["tools"] = tools
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=15.0)) as client:
-        res = await client.post(url, headers=headers, json=payload)
+    candidates = _candidate_models(url, chosen_model)
+    is_gemini_gateway = (urlsplit(url).hostname or "").lower() == _GEMINI_OPENAI_HOST
+    timeout = (
+        httpx.Timeout(20.0, connect=10.0)
+        if is_gemini_gateway
+        else httpx.Timeout(45.0, connect=15.0)
+    )
 
-    if res.status_code >= 400:
-        raise RuntimeError(f"OpenAI-compatible request failed (HTTP {res.status_code})")
+    res: Any | None = None
+    last_error: RuntimeError | None = None
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        if is_gemini_gateway:
+            for candidate in candidates:
+                candidate_payload = {**payload, "model": candidate}
+                try:
+                    attempt_res = await client.post(
+                        url, headers=headers, json=candidate_payload
+                    )
+                except (httpx.TimeoutException, httpx.TransportError) as exc:
+                    _mark_cooldown(url, candidate)
+                    logger.warning(
+                        "Gemini OpenAI-compatible timeout/error model=%s (%s)",
+                        candidate,
+                        type(exc).__name__,
+                    )
+                    last_error = RuntimeError(
+                        "OpenAI-compatible request timed out or failed to connect"
+                    )
+                    continue
+
+                if attempt_res.status_code in _RETRIABLE_STATUSES:
+                    if attempt_res.status_code in {429, 503}:
+                        _mark_cooldown(url, candidate)
+                    logger.warning(
+                        "Gemini OpenAI-compatible retriable failure model=%s HTTP %d",
+                        candidate,
+                        attempt_res.status_code,
+                    )
+                    last_error = RuntimeError(
+                        f"OpenAI-compatible request failed (HTTP {attempt_res.status_code})"
+                    )
+                    continue
+
+                if attempt_res.status_code >= 400:
+                    raise RuntimeError(
+                        f"OpenAI-compatible request failed (HTTP {attempt_res.status_code})"
+                    )
+
+                res = attempt_res
+                break
+        else:
+            for attempt in range(2):
+                try:
+                    attempt_res = await client.post(url, headers=headers, json=payload)
+                except (httpx.TimeoutException, httpx.TransportError) as exc:
+                    logger.warning(
+                        "OpenAI-compatible timeout/error attempt=%d (%s)",
+                        attempt + 1,
+                        type(exc).__name__,
+                    )
+                    last_error = RuntimeError(
+                        "OpenAI-compatible request timed out or failed to connect"
+                    )
+                    if attempt == 0:
+                        await asyncio.sleep(0.4)
+                        continue
+                    break
+
+                if attempt_res.status_code in _RETRIABLE_STATUSES:
+                    logger.warning(
+                        "OpenAI-compatible retriable failure attempt=%d HTTP %d",
+                        attempt + 1,
+                        attempt_res.status_code,
+                    )
+                    last_error = RuntimeError(
+                        f"OpenAI-compatible request failed (HTTP {attempt_res.status_code})"
+                    )
+                    if attempt == 0:
+                        await asyncio.sleep(0.4)
+                        continue
+                    break
+
+                if attempt_res.status_code >= 400:
+                    raise RuntimeError(
+                        f"OpenAI-compatible request failed (HTTP {attempt_res.status_code})"
+                    )
+
+                res = attempt_res
+                break
+
+    if res is None:
+        raise last_error or RuntimeError("OpenAI-compatible request failed")
 
     try:
         data = res.json()
