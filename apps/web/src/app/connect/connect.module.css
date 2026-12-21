@@ -134,6 +134,14 @@
   text-align: center;
   text-decoration: none;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ctaBtn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ctaBtn svg {
