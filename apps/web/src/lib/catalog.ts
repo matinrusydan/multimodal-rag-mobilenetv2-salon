@@ -36,12 +36,25 @@ function toLocalService(api: ApiService, index: number): Service {
 export async function getServices(): Promise<Service[]> {
   try {
     const list = await backendRequest<ApiService[]>('/services');
-    if (!Array.isArray(list) || list.length === 0) {
-      return localServices;
-    }
+    if (!Array.isArray(list)) return localServices;
     return list.map(toLocalService);
   } catch {
     return localServices;
+  }
+}
+
+export async function getPublicCatalog(): Promise<{
+  services: Service[];
+  categories: string[];
+} | null> {
+  try {
+    const [items, categories] = await Promise.all([
+      backendRequest<ApiService[]>('/services', { timeoutMs: 10000 }),
+      backendRequest<{ name: string }[]>('/services/catalog/categories', { timeoutMs: 10000 }),
+    ]);
+    return { services: items.map(toLocalService), categories: categories.map((item) => item.name) };
+  } catch {
+    return null;
   }
 }
 

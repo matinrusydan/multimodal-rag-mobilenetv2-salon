@@ -1,6 +1,7 @@
 import type { Service } from '@rag-salon/shared-types';
 import { type ServiceRow, serviceRepository } from '../repositories/ServiceRepository';
 import { HttpError } from '../utils/problemDetails';
+import { requireCategory } from './CategoryService';
 
 function mapService(row: ServiceRow): Service {
   return {
@@ -92,7 +93,7 @@ export class ServiceService {
     price: number;
     durationMin: number;
     description?: string | null;
-    category?: string | null;
+    category: string;
     image?: string | null;
     isActive?: boolean;
   }): Promise<ServiceAdmin> {
@@ -105,7 +106,7 @@ export class ServiceService {
       price: input.price,
       duration_min: input.durationMin,
       description: input.description ?? null,
-      category: input.category ?? null,
+      category: await requireCategory(input.category),
       image: input.image ?? null,
       is_active: input.isActive ?? true,
     });
@@ -120,7 +121,7 @@ export class ServiceService {
       price?: number;
       durationMin?: number;
       description?: string | null;
-      category?: string | null;
+      category?: string;
       image?: string | null;
       isActive?: boolean;
     },
@@ -137,7 +138,7 @@ export class ServiceService {
       price: input.price,
       duration_min: input.durationMin,
       description: input.description,
-      category: input.category,
+      category: input.category === undefined ? undefined : await requireCategory(input.category),
       image: input.image,
       is_active: input.isActive,
     });

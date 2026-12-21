@@ -28,12 +28,11 @@ const createServiceBodySchema = z.object({
   category: z
     .string()
     .trim()
+    .min(1, 'Pilih kategori layanan')
     .max(
       SERVICE_FIELD_LIMITS.categoryMax,
       `Kategori maksimal ${SERVICE_FIELD_LIMITS.categoryMax} karakter`,
-    )
-    .nullable()
-    .optional(),
+    ),
   image: z.string().trim().max(255).nullable().optional(),
   isActive: z.boolean().optional(),
 });

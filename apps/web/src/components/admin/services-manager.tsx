@@ -2,6 +2,8 @@
 
 import { SERVICE_FIELD_LIMITS } from '@rag-salon/shared-types';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -55,6 +57,8 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
 }
 
 export function ServicesManager() {
+  const params = useSearchParams();
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [rows, setRows] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -69,7 +73,11 @@ export function ServicesManager() {
 
   const load = useCallback(async () => {
     try {
-      const p = await adminApi.listPaged<ServiceItem>('services/admin/all', page, pageSize);
+      const [p, options] = await Promise.all([
+        adminApi.listPaged<ServiceItem>('services/admin/all', page, pageSize),
+        adminApi.list<{ id: number; name: string }>('services/admin/categories'),
+      ]);
+      setCategories(options);
       setRows(p.items);
       setTotal(p.total);
       setError('');
@@ -87,11 +95,14 @@ export function ServicesManager() {
   const openCreate = () => {
     setEditingId(null);
     setFormError('');
-    setForm(EMPTY);
+    setForm({
+      ...EMPTY,
+      category: categories.find((c) => String(c.id) === params.get('category'))?.name ?? '',
+    });
     setOpen(true);
   };
 
-  const openEdit = (s: ServiceItem) => {
+  const openEdit = useCallback((s: ServiceItem) => {
     setEditingId(s.id);
     setFormError('');
     setForm({
@@ -105,7 +116,27 @@ export function ServicesManager() {
       isActive: s.isActive,
     });
     setOpen(true);
-  };
+  }, []);
+  useEffect(() => {
+    if (loading || error) return;
+    const edit = params.get('edit');
+    const cat = categories.find((c) => String(c.id) === params.get('category'));
+    if (!cat && !edit) return;
+    window.history.replaceState(null, '', '/admin/services');
+    if (cat) {
+      setForm({ ...EMPTY, category: cat.name });
+      setEditingId(null);
+      setOpen(true);
+    } else if (edit) {
+      void adminApi
+        .listAll<ServiceItem>('services/admin/all')
+        .then((items) => {
+          const selected = items.find((s) => String(s.id) === edit);
+          if (selected) openEdit(selected);
+        })
+        .catch(() => setError('Gagal membuka layanan.'));
+    }
+  }, [loading, error, params, categories, openEdit]);
 
   const handleSave = async () => {
     const trimmedName = form.name.trim();
@@ -120,8 +151,8 @@ export function ServicesManager() {
       setFormError(`Nama layanan maksimal ${SERVICE_FIELD_LIMITS.nameMax} karakter.`);
       return;
     }
-    if (trimmedCategory.length > SERVICE_FIELD_LIMITS.categoryMax) {
-      setFormError(`Kategori maksimal ${SERVICE_FIELD_LIMITS.categoryMax} karakter.`);
+    if (!categories.some((c) => c.name === trimmedCategory)) {
+      setFormError('Pilih kategori layanan dari daftar.');
       return;
     }
     if (trimmedDescription.length > SERVICE_FIELD_LIMITS.descriptionMax) {
@@ -136,7 +167,7 @@ export function ServicesManager() {
       const payload: Record<string, unknown> = {
         name: trimmedName,
         slug: form.slug.trim() || slugify(trimmedName),
-        category: trimmedCategory || null,
+        category: trimmedCategory,
         price: form.price,
         durationMin: form.durationMin,
         description: trimmedDescription || null,
@@ -182,14 +213,23 @@ export function ServicesManager() {
   return (
     <section className="admin-panel">
       <div className="admin-panel__toolbar">
-        <h1>Layanan &amp; Harga</h1>
+        <h1>Layanan</h1>
         <div className="admin-panel__toolbar-actions">
-          <Button size="sm" onClick={openCreate}>
+          <Link className="salon-link" href="/admin/categories">
+            Kelola kategori
+          </Link>
+          <Link className="salon-link" href="/services">
+            Lihat katalog
+          </Link>
+          <Button size="sm" onClick={openCreate} disabled={!categories.length}>
             <Plus size={16} /> Tambah Layanan
           </Button>
         </div>
       </div>
       {error ? <p className="text-red-500 text-sm font-semibold">{error}</p> : null}
+      {!error && !categories.length ? (
+        <p>Buat kategori dahulu sebelum menambahkan layanan.</p>
+      ) : null}
       <DataTable<ServiceItem>
         rows={rows}
         rowKey={(s) => s.id}
@@ -300,16 +340,19 @@ export function ServicesManager() {
             />
           </label>
           <label className="admin-form__field">
-            <span>
-              Kategori ({form.category.length}/{SERVICE_FIELD_LIMITS.categoryMax})
-            </span>
-            <input
-              type="text"
-              maxLength={SERVICE_FIELD_LIMITS.categoryMax}
+            <span>Kategori layanan *</span>
+            <select
+              required
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              placeholder="mis. Hair Treatment"
-            />
+            >
+              <option value="">Pilih kategori</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </label>
           <div className="admin-form__field">
             <span>Harga (Rp)</span>

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PaymentPage() {
   return (
     <GuardRedirect requireReservation>
-      <Section eyebrow="Payment demo" title="Simulasi Pembayaran">
+      <Section title="Pembayaran reservasi" titleAs="h1">
         <PaymentPageContent />
       </Section>
     </GuardRedirect>

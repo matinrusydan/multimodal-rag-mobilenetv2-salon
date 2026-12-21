@@ -15,6 +15,7 @@ export interface TelegramInlineKeyboardMarkup {
 }
 
 export type TelegramCallbackAction =
+  | { type: 'check'; command: '/rag' | '/reservasi' | '/layanan' }
   | { type: 'pay_approve'; targetCode: string }
   | { type: 'pay_reject'; targetCode: string }
   | { type: 'cmd_pending' }
@@ -89,11 +90,14 @@ export function isAuthorizedTelegramActor(
   if (chatIds.length === 0) return false;
   const chatStr = chatId !== null && chatId !== undefined ? String(chatId).trim() : '';
   const userStr = userId !== null && userId !== undefined ? String(userId).trim() : '';
-  return Boolean((chatStr && chatIds.includes(chatStr)) || (userStr && chatIds.includes(userStr)));
+  return /^\d+$/.test(chatStr) && chatStr === userStr && chatIds.includes(chatStr);
 }
 
 export function parseTelegramCallbackData(data?: string): TelegramCallbackAction | null {
   if (!data) return null;
+  if (data === 'cmd:rag') return { type: 'check', command: '/rag' };
+  if (data === 'cmd:reservasi') return { type: 'check', command: '/reservasi' };
+  if (data === 'cmd:layanan') return { type: 'check', command: '/layanan' };
   if (data === 'cmd:pending') return { type: 'cmd_pending' };
   if (data === 'cmd:summary') return { type: 'cmd_summary' };
   if (data.startsWith('pay_approve:')) {
@@ -126,6 +130,20 @@ async function callTelegramApi(method: string, body: Record<string, unknown>): P
 }
 
 export class TelegramService {
+  async getUsername(): Promise<string | null> {
+    const { botToken } = getTelegramConfig();
+    if (!botToken) return null;
+    try {
+      const response = await fetch(`${TELEGRAM_API_BASE}/bot${botToken}/getMe`, {
+        signal: AbortSignal.timeout(8000),
+        redirect: 'error',
+      });
+      const body = (await response.json()) as { result?: { username?: string } };
+      return response.ok ? (body.result?.username ?? null) : null;
+    } catch {
+      return null;
+    }
+  }
   async sendMessage(
     chatId: string | number,
     text: string,
@@ -271,11 +289,10 @@ export class TelegramService {
     return { text: lines.join('\n'), replyMarkup: { inline_keyboard: buttons } };
   }
 
-  formatSummaryMessage(summary: {
-    totalPaid: number;
-    countPaid: number;
-    pendingCount: number;
-  }): { text: string; replyMarkup: TelegramInlineKeyboardMarkup } {
+  formatSummaryMessage(summary: { totalPaid: number; countPaid: number; pendingCount: number }): {
+    text: string;
+    replyMarkup: TelegramInlineKeyboardMarkup;
+  } {
     const text = [
       '<b>RINGKASAN PEMBAYARAN — TIEN SALON</b>',
       '',
@@ -289,8 +306,13 @@ export class TelegramService {
       replyMarkup: {
         inline_keyboard: [
           [
-            { text: '📋 Antrean Pending', callback_data: 'cmd:pending' },
-            { text: '🔄 Refresh', callback_data: 'cmd:summary' },
+            { text: 'Antrean pembayaran', callback_data: 'cmd:pending' },
+            { text: 'Ringkasan', callback_data: 'cmd:summary' },
+          ],
+          [
+            { text: 'Reservasi hari ini', callback_data: 'cmd:reservasi' },
+            { text: 'Cek RAG', callback_data: 'cmd:rag' },
+            { text: 'Layanan', callback_data: 'cmd:layanan' },
           ],
         ],
       },

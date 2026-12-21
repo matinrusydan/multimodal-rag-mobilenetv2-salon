@@ -1,4 +1,5 @@
 import { generatePaymentId } from '@rag-salon/shared-utils';
+import { HttpError } from '../utils/problemDetails';
 import { BaseRepository } from './BaseRepository';
 
 export interface PaymentRow {
@@ -32,6 +33,29 @@ export interface AdminPaymentRow extends PaymentRow {
 }
 
 export class PaymentRepository extends BaseRepository {
+  // One row per visit. Never multiply a payment when a reservation contains several services.
+  async dashboard(end: string, days: number) {
+    const result = await this.db.raw(
+      `
+      SELECT r.code,r.date::text AS day, to_char(r.time,'HH24:MI') AS time,
+          u.name AS customer,r.status AS reservation,r.total,
+          p.code AS payment,coalesce(p.status,'unpaid') AS status,p.amount,
+          coalesce(items.entries,'[]'::json) AS items
+      FROM reservations r JOIN users u ON u.id=r.user_id
+      LEFT JOIN LATERAL (
+        SELECT code,status,amount FROM payments WHERE reservation_id=r.id
+        ORDER BY (status='paid') DESC, id DESC LIMIT 1
+      ) p ON true
+      LEFT JOIN LATERAL (
+        SELECT json_agg(json_build_object('name',i.service_name,'price',i.price,'category',s.category) ORDER BY i.id) AS entries
+        FROM reservation_items i JOIN services s ON s.id=i.service_id WHERE i.reservation_id=r.id
+      ) items ON true
+      WHERE r.date BETWEEN ?::date - ?::integer AND ?::date ORDER BY r.date,r.time,r.id
+    `,
+      [end, days * 2 - 1, end],
+    );
+    return result.rows;
+  }
   private adminQuery() {
     return this.db('payments as p')
       .join('reservations as r', 'r.id', 'p.reservation_id')
@@ -95,9 +119,13 @@ export class PaymentRepository extends BaseRepository {
     pageSize: number;
     status?: string;
     search?: string;
+    from?: string;
+    to?: string;
   }): Promise<{ rows: AdminPaymentRow[]; total: number }> {
     const applyFilters = (query: any) => {
       if (input.status) query.where('p.status', input.status);
+      if (input.from) query.where('r.date', '>=', input.from);
+      if (input.to) query.where('r.date', '<=', input.to);
       if (input.search) {
         const term = `%${input.search}%`;
         query.where((builder: any) =>
@@ -119,6 +147,9 @@ export class PaymentRepository extends BaseRepository {
       total?: number | string;
     };
     const rows = (await applyFilters(this.adminQuery())
+      .orderByRaw(
+        "case when p.status='awaiting_verification' then 0 when p.status='pending' then 1 else 2 end",
+      )
       .orderBy('p.created_at', 'desc')
       .limit(input.pageSize)
       .offset((input.page - 1) * input.pageSize)) as AdminPaymentRow[];
@@ -197,6 +228,7 @@ export class PaymentRepository extends BaseRepository {
   ): Promise<PaymentRow | undefined> {
     await this.db<PaymentRow>('payments')
       .where({ id: paymentId })
+      .whereNot('status', 'paid')
       .update({
         ...input,
         rejection_reason: null,
@@ -206,7 +238,7 @@ export class PaymentRepository extends BaseRepository {
   }
 
   async markAwaitingVerification(paymentId: number): Promise<PaymentRow | undefined> {
-    await this.db<PaymentRow>('payments').where({ id: paymentId }).update({
+    await this.db<PaymentRow>('payments').where({ id: paymentId, status: 'pending' }).update({
       status: 'awaiting_verification',
       confirmed_by_customer_at: this.db.fn.now(),
       rejection_reason: null,
@@ -216,16 +248,32 @@ export class PaymentRepository extends BaseRepository {
   }
 
   async markPaid(paymentId: number, verifiedBy?: string): Promise<PaymentRow | undefined> {
-    await this.db<PaymentRow>('payments')
-      .where({ id: paymentId })
-      .update({
-        status: 'paid',
-        paid_at: this.db.fn.now(),
-        ...(verifiedBy ? { verified_by: verifiedBy } : {}),
-        rejection_reason: null,
-        updated_at: this.db.fn.now(),
-      });
-    return this.db<PaymentRow>('payments').where({ id: paymentId }).first();
+    return this.db.transaction(async (trx) => {
+      const payment = await trx<PaymentRow>('payments')
+        .where({ id: paymentId })
+        .forUpdate()
+        .first();
+      if (!payment) return undefined;
+      if (payment.status === 'paid') throw new HttpError(409, 'Pembayaran sudah lunas.');
+      if (!['pending', 'awaiting_verification'].includes(payment.status))
+        throw new HttpError(409, 'Pembayaran sudah ditutup.');
+      const count = await trx('reservations')
+        .where({ id: payment.reservation_id })
+        .whereIn('status', ['pending', 'confirmed'])
+        .update({ status: 'confirmed', updated_at: trx.fn.now() });
+      if (!count) throw new HttpError(409, 'Reservasi tidak aktif.');
+      const [row] = await trx<PaymentRow>('payments')
+        .where({ id: paymentId })
+        .update({
+          status: 'paid',
+          paid_at: this.db.fn.now(),
+          ...(verifiedBy ? { verified_by: verifiedBy } : {}),
+          rejection_reason: null,
+          updated_at: this.db.fn.now(),
+        })
+        .returning('*');
+      return row;
+    });
   }
 
   async markRejected(
@@ -233,15 +281,18 @@ export class PaymentRepository extends BaseRepository {
     verifiedBy: string,
     reason?: string,
   ): Promise<PaymentRow | undefined> {
-    await this.db<PaymentRow>('payments')
+    const [updated] = await this.db<PaymentRow>('payments')
       .where({ id: paymentId })
+      .whereIn('status', ['pending', 'awaiting_verification'])
       .update({
         status: 'failed',
         verified_by: verifiedBy,
         rejection_reason: reason?.trim() || 'Ditolak oleh admin via verifikasi pembayaran',
         updated_at: this.db.fn.now(),
-      });
-    return this.findById(paymentId);
+      })
+      .returning('*');
+    if (!updated) throw new HttpError(409, 'Pembayaran sudah diproses.');
+    return updated;
   }
 
   async insertWebhookLog(entry: {
@@ -281,7 +332,7 @@ export class PaymentRepository extends BaseRepository {
 
     const agg = await base().count({ count: '*' }).sum({ total: 'amount' }).first();
     const pending = await this.db<PaymentRow>('payments')
-      .whereNot({ status: 'paid' })
+      .whereIn('status', ['pending', 'awaiting_verification'])
       .count({ count: '*' })
       .first();
     const byMethodRows = (await base()

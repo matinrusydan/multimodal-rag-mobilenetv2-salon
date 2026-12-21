@@ -5,6 +5,7 @@ import type React from 'react';
 import { AdminAgentWidget } from '@/components/admin/admin-agent-widget';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { getSession } from '@/lib/web-session';
+import './operations.css';
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard',

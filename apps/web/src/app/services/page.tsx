@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 
 import { JsonLd } from '@/components/seo/json-ld';
 import { ServiceGrid } from '@/components/services/service-grid';
-import { Section } from '@/components/ui/section';
-import { getServices } from '@/lib/catalog';
+import Link from 'next/link';
+import './catalog.css';
+import { getPublicCatalog } from '@/lib/catalog';
 import { DEFAULT_OG_IMAGE, absoluteUrl, buildBreadcrumbJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -32,7 +33,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function ServicesPage() {
-  const services = await getServices();
+  const catalog = await getPublicCatalog();
+  const services = catalog?.services ?? [];
   return (
     <>
       <JsonLd
@@ -63,14 +65,24 @@ export default async function ServicesPage() {
           ],
         }}
       />
-      <Section
-        eyebrow="Katalog layanan"
-        title="Pilih ritual rambut sesuai kebutuhanmu"
-        titleAs="h1"
-        description="Temukan rangkaian perawatan rambut lengkap dengan informasi durasi, manfaat, dan tarif transparan."
-      >
-        <ServiceGrid services={services} />
-      </Section>
+      <section className="salon-catalog">
+        <div className="catalog-hero">
+          <div className="site-container">
+            <h1>
+              Layanan <em>rambut</em>
+            </h1>
+            <p>Cek harga dan durasi tiap perawatan sebelum memilih jadwal.</p>
+            <Link href="/consult">Konsultasi rambut →</Link>
+          </div>
+        </div>
+        {catalog ? (
+          <ServiceGrid services={services} categories={catalog.categories} />
+        ) : (
+          <div className="site-container catalog-empty" role="alert">
+            Katalog belum bisa dimuat. <a href="/services">Coba lagi</a>
+          </div>
+        )}
+      </section>
     </>
   );
 }

@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { QrCode } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { useAuth } from '@/lib/use-auth';
 
 import { DataTable } from '@/components/ui/data-table';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -31,14 +35,23 @@ interface PaymentSummary {
 }
 
 export function PaymentsManager() {
+  const params = useSearchParams();
+  const { user } = useAuth();
+  const canManage =
+    user?.type === 0 ||
+    user?.permissions.some((p) => ['*', 'payments.manage', 'payments.*'].includes(p));
   const [rows, setRows] = useState<PaymentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [total, setTotal] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [search, setSearch] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>(params.get('status') || 'all');
+  const [search, setSearch] = useState<string>(params.get('search') || '');
+  const [period, setPeriod] = useState({
+    from: params.get('from') || '',
+    to: params.get('to') || '',
+  });
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -63,6 +76,10 @@ export function PaymentsManager() {
       });
       if (statusFilter && statusFilter !== 'all') {
         params.set('status', statusFilter);
+      }
+      if (period.from && period.to) {
+        params.set('from', period.from);
+        params.set('to', period.to);
       }
       if (search.trim()) {
         params.set('search', search.trim());
@@ -90,7 +107,7 @@ export function PaymentsManager() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, statusFilter, search]);
+  }, [page, pageSize, statusFilter, search, period]);
 
   useEffect(() => {
     void load();
@@ -101,40 +118,57 @@ export function PaymentsManager() {
   }, [loadSummary]);
 
   return (
-    <section className="admin-panel">
+    <section className="admin-panel ops-payments">
       <div className="admin-panel__toolbar">
-        <h1>Kelola Pembayaran</h1>
+        <h1>Pembayaran</h1>
+        {canManage && (
+          <Link href="/admin/payments/qris" className="ops-primary">
+            <QrCode size={17} />
+            Atur QRIS
+          </Link>
+        )}
       </div>
 
-      {summary ? (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      {summary && !period.from ? (
+        <div className="ops-stats">
           <div className="p-4 rounded-xl border border-rose-100 bg-rose-50/40">
             <p className="text-xs font-semibold text-rose-700 uppercase tracking-wider mb-1">
-              Total Lunas
+              Total diterima
             </p>
             <p className="text-xl font-bold text-gray-900">{formatRupiah(summary.totalPaid)}</p>
             <p className="text-xs text-gray-500 mt-1">{summary.countPaid} transaksi berhasil</p>
           </div>
           <div className="p-4 rounded-xl border border-amber-100 bg-amber-50/40">
             <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">
-              Menunggu Bayar
+              Menunggu
             </p>
             <p className="text-xl font-bold text-gray-900">{summary.pendingCount}</p>
-            <p className="text-xs text-gray-500 mt-1">transaksi pending</p>
+            <p className="text-xs text-gray-500 mt-1">Pembayaran atau verifikasi</p>
           </div>
           <div className="p-4 rounded-xl border border-gray-100 bg-gray-50">
             <p className="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">
-              Total Transaksi
+              Lunas
             </p>
-            <p className="text-xl font-bold text-gray-900">
-              {summary.countPaid + summary.pendingCount}
-            </p>
-            <p className="text-xs text-gray-500 mt-1">keseluruhan rekaman</p>
+            <p className="text-xl font-bold text-gray-900">{summary.countPaid}</p>
+            <p className="text-xs text-gray-500 mt-1">Transaksi</p>
           </div>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 mb-4">
+      <div className="ops-heading">
+        <h2>Transaksi</h2>
+        {period.from && (
+          <button
+            className="salon-link"
+            type="button"
+            onClick={() => {
+              setPeriod({ from: '', to: '' });
+              setPage(1);
+            }}
+          >
+            {period.from} – {period.to} ×
+          </button>
+        )}
         <input
           type="text"
           placeholder="Cari kode / pelanggan / reservasi..."
@@ -156,8 +190,8 @@ export function PaymentsManager() {
         >
           <option value="all">Semua Status</option>
           <option value="awaiting_verification">Menunggu Verifikasi</option>
-          <option value="pending">Pending QR</option>
-          <option value="paid">Lunas (Paid)</option>
+          <option value="pending">Belum dibayar</option>
+          <option value="paid">Lunas</option>
           <option value="failed">Gagal / Ditolak</option>
         </select>
       </div>
@@ -254,6 +288,14 @@ export function PaymentsManager() {
                 }
                 const isBusy = busyId === r.id;
                 const handleAction = async (action: 'verify' | 'reject') => {
+                  const question =
+                    action === 'verify' ? 'Dana sudah masuk? Tandai lunas' : 'Tolak pembayaran';
+                  if (
+                    !window.confirm(
+                      question + ' ' + r.code + ' sebesar ' + formatRupiah(r.amount) + '?',
+                    )
+                  )
+                    return;
                   setBusyId(r.id);
                   setError('');
                   try {

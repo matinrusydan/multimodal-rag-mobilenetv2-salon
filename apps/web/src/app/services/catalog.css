@@ -1,0 +1,319 @@
+.salon-catalog {
+  --wine: #8b154d;
+  --line: #ead8df;
+  padding-bottom: 64px;
+}
+.catalog-hero {
+  background: #fff3f5 url('/images/auth/auth-illustration.jpg') no-repeat calc(50% + 345px)
+    40%/420px auto;
+  position: relative;
+  isolation: isolate;
+}
+.catalog-hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #fff3f5 1%, transparent 31% 72%, #fff3f5 99%) no-repeat
+    calc(50% + 345px) center/424px 100%;
+  z-index: -1;
+}
+.catalog-hero .site-container {
+  padding-block: clamp(44px, 6vw, 78px);
+}
+.catalog-hero h1 {
+  font:
+    650 clamp(52px, 6vw, 86px)/1 var(--font-heading),
+    serif;
+  letter-spacing: -0.045em;
+  color: #391824;
+}
+.catalog-hero em,
+.catalog-hero a,
+.catalog-actions a,
+.salon-catalog li > strong {
+  color: var(--wine);
+}
+.catalog-hero p {
+  margin: 16px 0;
+  max-width: 45%;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.catalog-hero a,
+.catalog-actions a {
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.catalog-tools,
+.catalog-sort,
+.catalog-choice summary,
+.catalog-choice button,
+.catalog-tabs,
+.catalog-actions,
+.catalog-time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalog-tools {
+  padding: 22px 0;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 2;
+}
+.catalog-tabs {
+  align-self: stretch;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.catalog-tabs button {
+  font-weight: 550;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+}
+.catalog-tabs [aria-pressed='true'] {
+  color: var(--wine);
+  border-color: currentColor;
+}
+.catalog-tabs + .catalog-choice {
+  display: none;
+}
+.catalog-choice {
+  position: relative;
+  min-width: 0;
+}
+.catalog-choice summary {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid #d9bdcb;
+  border-radius: 12px;
+  background: #fff;
+  padding: 11px 16px;
+  justify-content: space-between;
+  min-height: 46px;
+  color: #552237;
+  font-size: 15px;
+  font-weight: 600;
+}
+.catalog-choice summary::-webkit-details-marker {
+  display: none;
+}
+.catalog-choice summary span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catalog-choice svg {
+  flex: none;
+}
+.catalog-choice[open] summary,
+.catalog-choice summary:hover {
+  border-color: var(--wine);
+}
+.catalog-choice[open] summary svg {
+  transform: rotate(180deg);
+}
+.catalog-choice > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  padding: 6px;
+  width: max(100%, 230px);
+  max-width: 84vw;
+  max-height: 58vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 12px 35px #3d13241c;
+  z-index: 3;
+}
+.catalog-sort .catalog-choice > div {
+  right: 0;
+  left: auto;
+}
+.catalog-choice button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.catalog-choice button:hover,
+.catalog-choice button:focus-visible {
+  background: #fff5f7;
+}
+.catalog-choice button[aria-pressed='true'] {
+  background: #fae6ef;
+  color: var(--wine);
+  font-weight: 600;
+}
+.catalog-sort {
+  color: var(--wine);
+}
+.salon-catalog ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.salon-catalog li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 112px 130px 182px;
+  align-items: center;
+  gap: clamp(16px, 2vw, 30px);
+  padding: 25px 0;
+  border-bottom: 1px solid var(--line);
+}
+.catalog-image {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0f4;
+}
+.catalog-title h2 {
+  font:
+    650 clamp(27px, 2.3vw, 33px)/1.1 var(--font-heading),
+    serif;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.catalog-title p,
+.catalog-time,
+.catalog-empty {
+  color: #705a66;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.catalog-title p {
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.salon-catalog li > strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-actions {
+  justify-content: flex-end;
+  gap: 18px;
+}
+.catalog-actions a {
+  font-size: 15px;
+}
+.catalog-actions a:last-child {
+  padding: 12px 20px;
+  color: white;
+  background: var(--wine);
+  border-radius: 13px;
+}
+.catalog-actions a:last-child:hover {
+  background: #641139;
+}
+.salon-catalog a:hover {
+  text-decoration: underline;
+}
+.catalog-empty {
+  padding: 40px 0;
+}
+@media (max-width: 960px) {
+  .catalog-tabs {
+    display: none;
+  }
+  .catalog-tabs + .catalog-choice {
+    display: block;
+  }
+  .salon-catalog li {
+    grid-template-columns: 58px 1fr auto;
+    gap: 12px 17px;
+  }
+  .catalog-title {
+    grid-column: 2/-1;
+  }
+  .catalog-time {
+    grid-column: 2;
+  }
+  .catalog-actions {
+    grid-column: 2/-1;
+    justify-content: start;
+  }
+  .catalog-hero {
+    background-position: calc(100% + 70px) center;
+    background-size: 50% auto;
+  }
+  .catalog-hero:before {
+    background: linear-gradient(90deg, #fff3f5 60%, transparent 87%);
+  }
+}
+@media (max-width: 640px) {
+  .catalog-hero {
+    background: #fff2f5;
+  }
+  .catalog-hero:before {
+    display: none;
+  }
+  .catalog-hero p {
+    max-width: 95%;
+    font-size: 16px;
+  }
+  .catalog-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .catalog-sort {
+    display: block;
+    min-width: 0;
+  }
+  .catalog-sort > svg {
+    display: none;
+  }
+  .catalog-choice summary {
+    font-size: 13px;
+    gap: 6px;
+    padding: 10px;
+  }
+  .salon-catalog li {
+    grid-template-columns: 48px 1fr;
+    gap: 12px;
+  }
+  .catalog-title h2 {
+    font-size: 25px;
+  }
+  .catalog-title p {
+    font-size: 14px;
+  }
+  .catalog-image img {
+    width: 32px;
+  }
+  .catalog-image {
+    align-self: start;
+  }
+  .catalog-time {
+    grid-column: 1/3;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .salon-catalog li > strong {
+    grid-column: 1/3;
+    grid-row: 2;
+    justify-self: start;
+    font-size: 17px;
+  }
+  .catalog-actions {
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  .catalog-actions a:first-child {
+    flex: 1;
+    text-align: center;
+  }
+  .catalog-actions a:last-child {
+    flex: 1;
+    text-align: center;
+  }
+}

@@ -1,4 +1,14 @@
 import { Router } from 'express';
+import { z } from 'zod';
+import { paymentRepository } from '../repositories/PaymentRepository';
+import {
+  merchantInfo,
+  previewMerchant,
+  previewSchema,
+  saveMerchant,
+  saveSchema,
+} from '../services/QrisConfig';
+import { ok } from '../utils/response';
 import {
   confirm,
   createQris,
@@ -26,6 +36,34 @@ import {
 } from '../schemas/payment.schema';
 
 const router = Router();
+router.get(
+  '/admin/dashboard',
+  requireAuth,
+  securityEnforce('payments.read'),
+  securityEnforce('reservations.read'),
+  validate({
+    query: z.object({ end: z.string().date(), days: z.coerce.number().int().min(1).max(31) }),
+  }),
+  async (req, res) => {
+    ok(res, await paymentRepository.dashboard(String(req.query.end), Number(req.query.days)));
+  },
+);
+const manage = [requireAuth, securityEnforce('payments.manage')];
+router.get('/admin/qris-config', ...manage, async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  ok(res, await merchantInfo());
+});
+router.put('/admin/qris-config', ...manage, validate({ body: saveSchema }), async (req, res) => {
+  ok(res, await saveMerchant(req.body));
+});
+router.post(
+  '/admin/qris-preview',
+  ...manage,
+  validate({ body: previewSchema }),
+  async (req, res) => {
+    ok(res, await previewMerchant(req.body));
+  },
+);
 
 router.post(
   '/qris',

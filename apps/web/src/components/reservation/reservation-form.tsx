@@ -48,6 +48,13 @@ export function ReservationForm() {
         if (active && res.ok) {
           const body = (await res.json()) as { data: Service[] };
           setServices(body.data);
+          const slug = new URLSearchParams(window.location.search).get('service');
+          const selected = body.data.find((service) => service.slug === slug);
+          if (selected)
+            setForm((current) => ({
+              ...current,
+              serviceIds: [...new Set([...current.serviceIds, selected.id])],
+            }));
         }
       } finally {
         if (active) setIsLoadingCatalog(false);

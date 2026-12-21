@@ -78,7 +78,12 @@ const EnvSchema = z
     }
   });
 
-const parsed = EnvSchema.safeParse(process.env);
+// A production-only rotation must not modify the secret shared with existing preview deployments.
+const parsed = EnvSchema.safeParse({
+  ...process.env,
+  TELEGRAM_WEBHOOK_SECRET:
+    process.env.TELEGRAM_WEBHOOK_SECRET_V2?.trim() || process.env.TELEGRAM_WEBHOOK_SECRET,
+});
 
 if (!parsed.success) {
   // Report field names only: validation diagnostics must never echo environment values.

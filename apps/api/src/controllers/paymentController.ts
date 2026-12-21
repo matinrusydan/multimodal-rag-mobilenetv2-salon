@@ -82,6 +82,8 @@ export async function listAdmin(req: Request, res: Response): Promise<void> {
     pageSize,
     limit,
     status: statusVal,
+    from: typeof req.query.from === 'string' ? req.query.from : undefined,
+    to: typeof req.query.to === 'string' ? req.query.to : undefined,
     search,
   });
   ok(res, result);

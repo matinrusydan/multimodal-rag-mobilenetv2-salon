@@ -41,7 +41,7 @@ export class ServiceRepository extends BaseRepository {
     price: number;
     duration_min: number;
     description?: string | null;
-    category?: string | null;
+    category: string;
     image?: string | null;
     is_active?: boolean;
   }): Promise<ServiceRow> {

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { paymentRepository } from '../repositories/PaymentRepository';
 import { paymentService } from '../services/PaymentService';
+import { salonCheck } from '../services/TelegramChecks';
 import {
   type TelegramUpdateInput,
   escapeTelegramHtml,
@@ -84,7 +85,7 @@ function errorMessageOf(err: unknown): { status: string; message: string } {
   }
   return {
     status: '500',
-    message: err instanceof Error ? err.message : 'Gagal memproses perintah Telegram',
+    message: 'Gagal memproses perintah Telegram',
   };
 }
 
@@ -97,13 +98,13 @@ export async function processTelegramUpdate(rawBody: unknown): Promise<TelegramP
 
   if (update.callback_query) {
     const cq = update.callback_query;
-    const chatId = cq.message?.chat.id ?? cq.from.id;
+    const chatId = cq.message?.chat.id;
     const messageId = cq.message?.message_id;
     const actorName =
       [cq.from.first_name, cq.from.last_name].filter(Boolean).join(' ').trim() ||
       (cq.from.username ? `@${cq.from.username}` : 'Admin Telegram');
 
-    if (!isAuthorizedTelegramActor(chatId, cq.from.id)) {
+    if (chatId === undefined || !isAuthorizedTelegramActor(chatId, cq.from.id)) {
       await telegramService.answerCallbackQuery(
         cq.id,
         'Akses ditolak. Chat ID Anda tidak terdaftar sebagai admin.',
@@ -118,6 +119,11 @@ export async function processTelegramUpdate(rawBody: unknown): Promise<TelegramP
       return { handled: 'unknown-callback' };
     }
 
+    if (action.type === 'check') {
+      await telegramService.answerCallbackQuery(cq.id, 'Memeriksa data salon…');
+      await telegramService.sendMessage(chatId, await salonCheck(action.command));
+      return { handled: 'cmd-' + action.command.slice(1) };
+    }
     if (action.type === 'cmd_pending') {
       const pending = await paymentService.listPendingForTelegram();
       const msg = telegramService.formatPendingList(pending);
@@ -258,12 +264,29 @@ export async function processTelegramUpdate(rawBody: unknown): Promise<TelegramP
         .trim() ||
       (update.message.from?.username ? `@${update.message.from.username}` : 'Admin Telegram');
 
+    if (['/rag', '/reservasi', '/layanan', '/bayar'].includes(cmd)) {
+      await telegramService.sendMessage(chatId, await salonCheck(cmd, parts[1]));
+      return { handled: 'cmd-' + cmd.slice(1) };
+    }
     if (cmd === '/start' || cmd === '/menu' || cmd === '/help') {
       const s = await paymentService.summary();
       const msg = telegramService.formatSummaryMessage(s);
       await telegramService.sendMessage(
         chatId,
-        `${msg.text}\n\nPerintah: <code>/pending</code>, <code>/approve PAY-XXXXXX</code>, <code>/tolak PAY-XXXXXX [alasan]</code>, <code>/summary</code>`,
+        [
+          msg.text,
+          '',
+          '/reservasi · Jadwal hari ini',
+          '/reservasi YYYY-MM-DD · Jadwal tanggal tertentu',
+          '/reservasi KODE · Detail reservasi',
+          '/layanan · Harga dan durasi',
+          '/rag · Cek kesiapan RAG',
+          '/pending · Antrean',
+          '/bayar PAY-XXXXXX · Status pembayaran',
+          '/approve PAY-XXXXXX · Setujui setelah dana masuk',
+          '/tolak PAY-XXXXXX alasan · Tolak',
+          '/summary · Ringkasan',
+        ].join('\n'),
         msg.replyMarkup,
       );
       return { handled: 'cmd-menu' };
@@ -353,8 +376,21 @@ export async function processTelegramUpdate(rawBody: unknown): Promise<TelegramP
   return { handled: 'ignored' };
 }
 
-export async function telegramWebhookStatus(_req: Request, res: Response): Promise<void> {
+export async function telegramWebhookStatus(req: Request, res: Response): Promise<void> {
   const cfg = getTelegramConfig();
+  res.set('Cache-Control', 'no-store');
+  const secret = req.header('x-telegram-bot-api-secret-token');
+  if (secret) {
+    if (!verifyTelegramWebhookSecret(secret))
+      throw new HttpError(401, 'Secret webhook Telegram tidak valid');
+    const admin = req.header('x-telegram-admin-id');
+    const bot = await telegramService.getUsername();
+    ok(res, {
+      bot,
+      adminMatches: cfg.chatIds.length === 1 && isAuthorizedTelegramActor(admin, admin),
+    });
+    return;
+  }
   ok(res, {
     configured: isTelegramConfigured(),
     webhookSecretConfigured: Boolean(cfg.webhookSecret),

@@ -50,7 +50,12 @@ export function parseEmvTlv(payload: string): EmvTag[] {
     const id = clean.slice(idx, idx + 2);
     const lenStr = clean.slice(idx + 2, idx + 4);
     const len = Number.parseInt(lenStr, 10);
-    if (!Number.isFinite(len) || len < 0 || idx + 4 + len > clean.length) {
+    if (
+      !/^\d{4}$/.test(id + lenStr) ||
+      !Number.isFinite(len) ||
+      len < 0 ||
+      idx + 4 + len > clean.length
+    ) {
       throw new Error(`Format EMVCo TLV tidak valid pada posisi ${idx} (tag ${id})`);
     }
     const value = clean.slice(idx + 4, idx + 4 + len);

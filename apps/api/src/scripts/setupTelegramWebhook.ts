@@ -16,7 +16,10 @@ async function callBot(method: string, body?: Record<string, unknown>) {
         }
       : {}),
   });
-  return res.json();
+  return (await res.json()) as {
+    ok: boolean;
+    result?: { pending_update_count?: number; url?: string; last_error_date?: number };
+  };
 }
 
 async function main() {
@@ -25,17 +28,26 @@ async function main() {
 
   if (cmd === 'info') {
     const info = await callBot('getWebhookInfo');
-    console.log(JSON.stringify(info, null, 2));
+    console.log({
+      ok: info.ok,
+      pending: info.result?.pending_update_count,
+      active: Boolean(info.result?.url),
+      lastErrorAt: info.result?.last_error_date,
+    });
     return;
   }
 
   if (cmd === 'set') {
-    if (!targetUrl || !targetUrl.startsWith('https://')) {
+    if (
+      !targetUrl ||
+      !targetUrl.startsWith('https://') ||
+      new URL(targetUrl).pathname !== '/api/telegram/webhook'
+    ) {
       throw new Error(
         'Sertakan URL HTTPS publik, contoh: pnpm --filter api telegram:webhook set https://domain-anda/api/telegram/webhook',
       );
     }
-    if (!webhookSecret) {
+    if (!/^[a-zA-Z0-9_-]{1,256}$/.test(webhookSecret)) {
       throw new Error('TELEGRAM_WEBHOOK_SECRET wajib diisi sebelum mendaftarkan webhook');
     }
     const result = await callBot('setWebhook', {
@@ -43,7 +55,22 @@ async function main() {
       secret_token: webhookSecret,
       allowed_updates: ['message', 'callback_query'],
     });
-    console.log(JSON.stringify(result, null, 2));
+    if (!result.ok) throw new Error('Pendaftaran webhook Telegram gagal.');
+    const menu = await callBot('setMyCommands', {
+      commands: [
+        { command: 'menu', description: 'Menu admin TIEN SALON' },
+        { command: 'reservasi', description: 'Jadwal hari ini, tanggal atau kode reservasi' },
+        { command: 'pending', description: 'Periksa antrean pembayaran' },
+        { command: 'bayar', description: 'Status pembayaran berdasarkan kode' },
+        { command: 'approve', description: 'Setujui pembayaran berdasarkan kode' },
+        { command: 'tolak', description: 'Tolak pembayaran berdasarkan kode dan alasan' },
+        { command: 'summary', description: 'Ringkasan pembayaran' },
+        { command: 'layanan', description: 'Layanan aktif dan tarif' },
+        { command: 'rag', description: 'Periksa RAG dan katalog' },
+      ],
+    });
+    if (!menu.ok) throw new Error('Pembaruan menu Telegram gagal.');
+    console.log('Webhook dan menu Telegram aktif.');
     return;
   }
 

@@ -1,118 +1,397 @@
 'use client';
-
-import { CreditCard, Scissors, ShoppingBag, TrendingUp } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
-
-import { formatRupiah } from '@/lib/format';
-
-interface PaymentSummary {
-  totalPaid: number;
-  countPaid: number;
-  pendingCount: number;
-}
-
-interface ReservationStats {
+import Link from 'next/link';
+import { Download, ArrowRight, ChevronRight, Clock, CheckCircle2 } from 'lucide-react';
+import { adminRequest } from '@/lib/admin-api';
+import { formatRupiah as rp } from '@/lib/format';
+type Visit = {
+  code: string;
+  customer: string;
   total: number;
-  byStatus: Array<{ status: string; count: number }>;
-}
-
-interface ServiceSummary {
-  stats: { total: number; active: number };
-}
-
-interface Stats {
-  revenue: PaymentSummary | null;
-  reservations: ReservationStats | null;
-  services: ServiceSummary | null;
-}
-
-async function fetchAdmin<T>(path: string): Promise<T | null> {
-  try {
-    const res = await fetch(`/api/admin/${path}`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { data?: T };
-    return body.data ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function AdminStats() {
-  const [stats, setStats] = useState<Stats>({ revenue: null, reservations: null, services: null });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([
-      fetchAdmin<PaymentSummary>('payments/summary'),
-      fetchAdmin<ReservationStats>('reservations/stats'),
-      fetchAdmin<ServiceSummary>('services/summary'),
-    ]).then(([revenue, reservations, services]) => {
-      if (!cancelled) {
-        setStats({ revenue, reservations, services });
-        setLoading(false);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const cards = [
-    {
-      icon: TrendingUp,
-      label: 'Pemasukan',
-      value: stats.revenue ? formatRupiah(stats.revenue.totalPaid) : '-',
-      desc: stats.revenue ? `${stats.revenue.countPaid} transaksi lunas` : 'Tidak tersedia',
-    },
-    {
-      icon: ShoppingBag,
-      label: 'Reservasi',
-      value: stats.reservations ? String(stats.reservations.total) : '-',
-      desc: stats.reservations
-        ? stats.reservations.byStatus.map((s) => `${s.count} ${s.status}`).join(', ') || 'belum ada'
-        : 'Tidak tersedia',
-    },
-    {
-      icon: Scissors,
-      label: 'Layanan',
-      value: stats.services ? String(stats.services.stats.active) : '-',
-      desc: stats.services ? `${stats.services.stats.total} total layanan` : 'Tidak tersedia',
-    },
-    {
-      icon: CreditCard,
-      label: 'Pending Bayar',
-      value: stats.revenue ? String(stats.revenue.pendingCount) : '-',
-      desc: 'pembayaran belum lunas',
-    },
+  day: string;
+  time: string;
+  status: string;
+  reservation: string;
+  payment: string | null;
+  amount: number | null;
+  items: { name: string; price: number; category: string }[];
+};
+const statuses: Record<string, string> = {
+  awaiting_verification: 'Perlu verifikasi',
+  pending: 'Belum dibayar',
+  unpaid: 'Tanpa tagihan',
+  paid: 'Lunas',
+  failed: 'Ditolak',
+  expired: 'Kedaluwarsa',
+};
+const dayShift = (day: string, offset: number) =>
+  new Date(Date.parse(day + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10);
+const dateLabel = (day: string) =>
+  new Date(day + 'T00:00:00Z').toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Jakarta',
+  });
+const income = (visits: Visit[]) =>
+  visits.reduce((sum, v) => sum + (v.status === 'paid' ? v.total : 0), 0);
+function overview(visits: Visit[]) {
+  return [
+    visits.length,
+    rp(income(visits)),
+    visits.filter((v) => v.status === 'paid').length,
+    visits.filter((v) => v.status === 'awaiting_verification').length,
   ];
-
+}
+function breakdown(visits: Visit[], by: 'name' | 'category', revenue: boolean) {
+  const values = new Map<string, number>();
+  for (const v of visits) {
+    if (revenue && v.status !== 'paid') continue;
+    const used = new Set<string>();
+    for (const i of v.items) {
+      if (!revenue && used.has(i[by])) continue;
+      used.add(i[by]);
+      values.set(i[by], (values.get(i[by]) ?? 0) + (revenue ? i.price : 1));
+    }
+  }
+  const total = revenue ? income(visits) : visits.length;
+  return values.size ? (
+    [...values.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, n]) => (
+        <div className="ops-rank" key={label}>
+          <div>
+            <strong>{label}</strong>
+            <span>{revenue ? rp(n) : n}</span>
+          </div>
+          <div>
+            <i style={{ width: Math.min(100, (100 * n) / (total || 1)) + '%' }} />
+          </div>
+        </div>
+      ))
+  ) : (
+    <p className="ops-empty">Belum ada data untuk periode ini.</p>
+  );
+}
+function exportCsv(visits: Visit[], start: string, end: string) {
+  const rows = [
+    ['Tanggal reservasi', 'Kode', 'Pembayaran', 'Status', 'Harga layanan', 'Pemasukan layanan'],
+    ...visits.map((v) => [
+      v.day,
+      v.code,
+      v.payment ?? '',
+      statuses[v.status] ?? v.status,
+      String(v.total),
+      String(income([v])),
+    ]),
+  ];
+  const text = rows
+    .map((row) => row.map((c) => '"' + c.replaceAll('"', '""') + '"').join(';'))
+    .join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'TIEN-' + start + '-' + end + '.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+export function AdminStats({ report = false }: { report?: boolean }) {
+  const [end, setEnd] = useState(() =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date()),
+  );
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState<Visit[]>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [revenue, setRevenue] = useState(true);
+  const [selected, setSelected] = useState('');
+  const start = dayShift(end, 1 - days);
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(undefined);
+    setSelected('');
+    setFailed(false);
+    adminRequest<Visit[]>('payments/admin/dashboard?end=' + end + '&days=' + days, {
+      signal: controller.signal,
+    })
+      .then((v) => {
+        if (!controller.signal.aborted) setData(v);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [days, end, attempt]);
+  const rows = (data ?? []).filter((v) => v.day >= start);
+  const baseline = (data ?? []).filter((v) => v.day < start);
+  const date = selected || end;
+  const onDay = (d: string) => (data ?? []).filter((v) => v.day === d);
+  const visits = report ? rows : onDay(date);
+  const prior = report ? baseline : onDay(dayShift(date, -1));
+  const previous = overview(prior),
+    today = overview(visits);
+  const verify = visits.filter((v) => v.status === 'awaiting_verification');
+  const paymentUrl =
+    '/admin/payments?from=' + (report ? start : date) + '&to=' + (report ? end : date);
+  const metric = (rs: Visit[]) => (revenue ? income(rs) : rs.length);
+  const columns = Array.from({ length: days }, (_, i) => {
+    const day = dayShift(start, i);
+    return { day, value: metric(onDay(day)), before: metric(onDay(dayShift(day, -days))) };
+  });
+  const max = Math.max(1, ...columns.flatMap((c) => (report ? [c.value, c.before] : [c.value])));
+  const amount = (v: number) => (revenue ? rp(v) : String(v));
+  const plot = (
+    <section className="ops-card">
+      <header>
+        <h2>{report ? 'Tren harian' : 'Pemasukan layanan'}</h2>
+        {report ? (
+          <div className="ops-segment">
+            {['Pemasukan', 'Reservasi'].map((s, i) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={revenue === (i === 0)}
+                onClick={() => setRevenue(i === 0)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <Link className="salon-link" href="/admin/reports">
+            Laporan <ArrowRight size={15} />
+          </Link>
+        )}
+      </header>
+      <p className="ops-legend">
+        <strong>{amount(metric(rows))}</strong> {dateLabel(start)} – {dateLabel(end)}
+      </p>
+      {report && (
+        <small>
+          Pembanding · {dateLabel(dayShift(start, -days))} – {dateLabel(dayShift(start, -1))}
+        </small>
+      )}
+      {rows.length || baseline.length ? (
+        <div className="ops-chart">
+          {columns.map((c, i) => {
+            const label =
+              dateLabel(c.day) + ' · ' + amount(c.value) + (report ? ' / ' + amount(c.before) : '');
+            return (
+              <button
+                key={c.day}
+                type="button"
+                title={label}
+                aria-label={label}
+                aria-pressed={c.day === date}
+                onClick={() => setSelected(c.day)}
+              >
+                {report && <i style={{ height: (c.before / max) * 100 + '%' }} />}
+                <b style={{ height: (c.value / max) * 100 + '%' }} />
+                <span>
+                  {days <= 7 || i % Math.ceil(days / 7) === 0 ? Number(c.day.slice(-2)) : ''}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="ops-empty">Belum ada reservasi pada periode ini.</p>
+      )}
+      {report && selected && (
+        <small>
+          {dateLabel(selected)} · {amount(metric(onDay(selected)))} dibanding{' '}
+          {amount(metric(onDay(dayShift(selected, -days))))}
+        </small>
+      )}
+    </section>
+  );
   return (
-    <div className="admin-stats">
-      <div className="admin-stats__head">
-        <h2>Statistik</h2>
-        <Link href="/admin/reports" className="admin-stats__link">
-          Lihat laporan lengkap →
-        </Link>
-      </div>
-      <div className="admin-stats__grid">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <Link key={card.label} href="/admin/reports" className="admin-stat-card">
-              <div className="admin-stat-card__icon">
-                <Icon size={20} />
+    <section className="ops">
+      <header className="ops-heading">
+        <h1>{report ? 'Laporan' : 'Ringkasan'}</h1>
+        <div className="ops-actions">
+          {report && (
+            <select
+              className="admin-inline-select"
+              aria-label="Rentang laporan"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+            >
+              {[3, 7, 14, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n} hari
+                </option>
+              ))}
+            </select>
+          )}
+          <input
+            aria-label={report ? 'Tanggal akhir' : 'Tanggal jadwal'}
+            type="date"
+            min="2001-01-01"
+            max="2099-12-31"
+            value={end}
+            onChange={(e) => {
+              if (e.target.value && e.target.validity.valid) setEnd(e.target.value);
+            }}
+          />
+          {report && (
+            <button
+              type="button"
+              className="ops-primary"
+              onClick={() => exportCsv(rows, start, end)}
+              disabled={!rows.length || !data}
+            >
+              <Download size={16} />
+              Unduh CSV
+            </button>
+          )}
+        </div>
+      </header>
+      {failed ? (
+        <p role="alert">
+          Data belum dapat dimuat.{' '}
+          <button type="button" className="salon-link" onClick={() => setAttempt(attempt + 1)}>
+            Coba lagi
+          </button>
+        </p>
+      ) : !data ? (
+        <p role="status">Memuat data salon…</p>
+      ) : (
+        <>
+          <p className="ops-caption">
+            {report
+              ? 'Tanggal reservasi ' + dateLabel(start) + ' – ' + dateLabel(end)
+              : 'Jadwal ' + dateLabel(date) + ' WIB'}{' '}
+            · Pemasukan layanan tanpa kode unik
+          </p>
+          <div className="ops-stats">
+            {['Reservasi', 'Pemasukan', 'Lunas', 'Perlu verifikasi'].map((label, i) => {
+              const content = (
+                <>
+                  <span>{label}</span>
+                  <strong>{today[i]}</strong>
+                  <small>
+                    {i === 3
+                      ? 'Tagihan ' + rp(verify.reduce((sum, v) => sum + (v.amount ?? 0), 0))
+                      : (report ? 'Periode lalu' : 'Sehari sebelumnya') + ' · ' + previous[i]}
+                  </small>
+                </>
+              );
+              return i === 3 ? (
+                <Link
+                  className={verify.length ? 'ops-warning' : ''}
+                  key={label}
+                  href={paymentUrl + '&status=awaiting_verification'}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <div key={label}>{content}</div>
+              );
+            })}
+          </div>
+          {report ? (
+            <div className="ops-grid">
+              {plot}
+              <section className="ops-card">
+                <h2>Per kategori</h2>
+                {breakdown(rows, 'category', revenue)}
+              </section>
+              <section className="ops-card">
+                <h2>Per layanan</h2>
+                {breakdown(rows, 'name', revenue)}
+              </section>
+              <section className="ops-card">
+                <h2>Status pembayaran</h2>
+                {Object.entries(statuses).map(([key, label]) => (
+                  <div key={key} className="ops-row">
+                    <strong>{label}</strong>
+                    {rows.filter((v) => v.status === key).length}
+                  </div>
+                ))}
+                <Link className="salon-link" href={paymentUrl}>
+                  Buka pembayaran →
+                </Link>
+              </section>
+            </div>
+          ) : (
+            <div className="ops-grid">
+              <section className="ops-card">
+                <header>
+                  <h2>Jadwal reservasi</h2>
+                  <Link className="salon-link" href="/admin/reservations">
+                    Lihat semua
+                  </Link>
+                </header>
+                {visits.map((v) => (
+                  <Link
+                    key={v.code}
+                    href={
+                      v.payment
+                        ? '/admin/payments?search=' + encodeURIComponent(v.payment)
+                        : '/admin/reservations'
+                    }
+                    className="ops-row"
+                  >
+                    <time>{v.time}</time>
+                    <strong>
+                      {v.customer}
+                      <small>{v.items.map((i) => i.name).join(', ')}</small>
+                    </strong>
+                    <span
+                      className={
+                        'ops-tag ' + (v.status === 'awaiting_verification' ? 'ops-warning' : '')
+                      }
+                    >
+                      {v.status === 'paid' ? <CheckCircle2 size={14} /> : <Clock size={14} />}
+                      {v.reservation === 'cancelled'
+                        ? 'Dibatalkan'
+                        : (statuses[v.status] ?? v.status)}
+                    </span>
+                    <ChevronRight size={14} />
+                  </Link>
+                ))}
+                {!visits.length && (
+                  <p className="ops-empty">Belum ada reservasi pada tanggal ini.</p>
+                )}
+              </section>
+              <div className="ops-stack">
+                {plot}
+                <section className="ops-card">
+                  <header>
+                    <h2>Perlu verifikasi</h2>
+                    <Link
+                      className="salon-link"
+                      href="/admin/payments?status=awaiting_verification"
+                    >
+                      Semua tanggal
+                    </Link>
+                  </header>
+                  {verify.map((v) => (
+                    <Link
+                      href={'/admin/payments?search=' + encodeURIComponent(v.payment ?? v.code)}
+                      className="ops-row"
+                      key={v.code}
+                    >
+                      <strong>
+                        {v.customer}
+                        <small>
+                          {rp(v.amount ?? 0)} · {v.payment}
+                        </small>
+                      </strong>
+                      Periksa <ChevronRight size={14} />
+                    </Link>
+                  ))}
+                  {!verify.length && (
+                    <p className="ops-empty">
+                      Tidak ada pembayaran untuk diperiksa pada tanggal ini.
+                    </p>
+                  )}
+                </section>
               </div>
-              <div>
-                <span className="admin-stat-card__label">{card.label}</span>
-                <strong className="admin-stat-card__value">{loading ? '…' : card.value}</strong>
-                <span className="admin-stat-card__desc">{card.desc}</span>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

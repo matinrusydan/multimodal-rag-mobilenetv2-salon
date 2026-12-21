@@ -12,7 +12,7 @@ export const paymentMethods = [
     id: 'qris',
     label: 'QRIS',
     description:
-      'Scan QRIS statis TIEN SALON berkode unik, lalu klik Konfirmasi Pembayaran untuk verifikasi bot Telegram.',
+      'Pindai QRIS TIEN SALON dan periksa nominalnya. Setelah membayar, pilih Konfirmasi Pembayaran.',
   },
   {
     id: 'transfer',

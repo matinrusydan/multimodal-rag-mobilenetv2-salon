@@ -202,7 +202,7 @@ export function PaymentPageContent() {
   return (
     <section className="payment-page">
       <div className="payment-page__banner flex flex-wrap items-center gap-2">
-        <Badge tone="amber">QRIS STATIS TIEN SALON • VERIFIKASI BOT TELEGRAM</Badge>
+        <Badge tone="amber">QRIS TIEN SALON</Badge>
         <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
       </div>
       <div className="payment-page__summary">

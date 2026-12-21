@@ -28,5 +28,7 @@ export const adminPaymentsQuerySchema = {
     limit: z.coerce.number().int().min(1).max(100).optional(),
     status: z.enum(['pending', 'awaiting_verification', 'paid', 'failed', 'expired']).optional(),
     search: z.string().trim().max(200).optional(),
+    from: z.string().date().optional(),
+    to: z.string().date().optional(),
   }),
 };

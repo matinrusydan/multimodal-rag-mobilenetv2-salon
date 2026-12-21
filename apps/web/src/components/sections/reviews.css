@@ -1,0 +1,225 @@
+.salon-reviews {
+  --review-line: #ebd7df;
+  --review-ink: #461e32;
+  --review-rose: #921748;
+  background: linear-gradient(115deg, #fffaf8 38%, #fff5f7 88%);
+  color: var(--review-ink);
+}
+.review-columns {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  align-items: center;
+  gap: clamp(46px, 6vw, 96px);
+}
+.review-columns > * {
+  min-width: 0;
+}
+.salon-reviews h2,
+.review-intro h3 {
+  font:
+    600 clamp(48px, 5vw, 74px)/1.04 var(--font-heading),
+    serif;
+  letter-spacing: -0.04em;
+  color: inherit;
+  margin-bottom: 32px;
+}
+.salon-reviews h2 em,
+.review-pick label,
+.salon-reviews .star-rating {
+  color: var(--review-rose);
+}
+.salon-reviews article {
+  padding: 22px 0;
+  border-top: 1px solid var(--review-line);
+}
+.salon-reviews article:last-of-type {
+  border-bottom: 1px solid var(--review-line);
+}
+.review-author,
+.review-controls,
+.review-pick,
+.salon-reviews a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.review-author,
+.review-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.review-author strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.salon-reviews blockquote {
+  font:
+    500 clamp(21px, 1.72vw, 25px)/1.36 var(--font-heading),
+    serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 9px 0 0;
+}
+.salon-reviews a {
+  display: inline-flex;
+  color: var(--review-rose);
+  font-size: 15px;
+  font-weight: 650;
+  gap: 6px;
+}
+.review-all {
+  margin-top: 22px;
+}
+.salon-reviews a:hover {
+  text-decoration: underline;
+}
+.review-editor {
+  --pad: clamp(22px, 3vw, 40px);
+  border: 1px solid var(--review-line);
+  background: white;
+  border-radius: 25px;
+  box-shadow: 0 20px 65px #880e4f12;
+  overflow: hidden;
+}
+.review-intro {
+  background:
+    linear-gradient(90deg, #fff1f4 15%, #fff1f4fa 60%, #fff1f415 99%),
+    url('/images/auth/auth-illustration.jpg') right 48% / 60% auto no-repeat;
+  padding: 28px var(--pad) 23px;
+}
+.review-intro h3 {
+  font-size: clamp(36px, 3.5vw, 47px);
+  margin-bottom: 8px;
+}
+.review-intro p {
+  max-width: 68%;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.review-fields {
+  display: grid;
+  grid-template-columns: 100%;
+  padding: 24px var(--pad) 32px;
+  gap: 16px;
+}
+.review-fields label,
+.review-fields legend {
+  font-weight: 600;
+  font-size: 15px;
+  display: block;
+}
+.review-fields fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.review-pick {
+  gap: 0;
+  margin-left: -8px;
+  flex-wrap: wrap;
+}
+.review-pick label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  border-radius: 9px;
+}
+.review-pick label:hover {
+  background: #fff0f5;
+}
+.review-pick input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.review-pick label:focus-within {
+  outline: 2px solid var(--review-rose);
+}
+.review-fields input:not([type='radio']),
+.review-fields textarea {
+  width: 100%;
+  display: block;
+  margin-top: 7px;
+  padding: 11px 14px;
+  border: 1px solid #d9bdcb;
+  border-radius: 10px;
+  font:
+    400 16px/1.45 var(--font-body),
+    sans-serif;
+  color: var(--review-ink);
+  background: #fffcfd;
+  resize: vertical;
+}
+.review-fields output,
+.review-fields p {
+  font-weight: 400;
+  color: #735863;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.review-controls p {
+  flex: 1 1 160px;
+}
+.review-fields button {
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--review-rose);
+  min-height: 46px;
+}
+.review-fields .review-primary {
+  color: white;
+  background: var(--review-rose);
+  padding: 12px 23px;
+  border-radius: 12px;
+}
+.review-fields .review-primary:hover {
+  background: #691338;
+}
+@media (max-width: 880px) {
+  .review-columns {
+    grid-template-columns: 100%;
+    max-width: 600px;
+    gap: 32px;
+  }
+  .salon-reviews h2 {
+    margin-bottom: 22px;
+  }
+}
+@media (max-width: 520px) {
+  .review-editor {
+    --pad: 19px;
+  }
+  .review-controls > * {
+    width: 100%;
+  }
+  .review-controls {
+    text-align: center;
+  }
+  .review-pick output {
+    width: 100%;
+    margin-left: 8px;
+  }
+  .salon-reviews h2 {
+    font-size: clamp(39px, 11vw, 50px);
+  }
+  .review-author strong {
+    font-size: 16px;
+  }
+  .review-pick label {
+    width: min(44px, 18%);
+  }
+}
+@media (forced-colors: active) {
+  .review-pick input {
+    opacity: 1;
+    position: static;
+  }
+  .review-pick svg {
+    display: none;
+  }
+}

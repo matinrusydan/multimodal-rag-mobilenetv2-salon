@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Scissors } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type React from 'react';
@@ -37,6 +37,10 @@ export function AdminSidebar() {
   const [menuState, setMenuState] = useState<'loading' | 'error' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  useEffect(() => {
+    setMobileMenu(false);
+  }, [pathname]);
   const [openGroups, setOpenGroups] = useState<Set<number>>(() => new Set());
 
   // Sinkronisasi status collapsed dari localStorage tanpa re-render berlebih jika false
@@ -71,7 +75,18 @@ export function AdminSidebar() {
       })
       .then((body) => {
         if (controller.signal.aborted) return;
-        const all = body.data ?? [];
+        const all = [...(body.data ?? [])];
+        const services = all.find((menu) => menu.path === '/admin/services');
+        if (services && !all.some((menu) => menu.path === '/admin/categories')) {
+          all.push({
+            ...services,
+            id: -1,
+            name: 'Kategori layanan',
+            icon: 'layers',
+            sortOrder: services.sortOrder + 0.5,
+            path: '/admin/categories',
+          });
+        }
         setMenus(all.filter((menu) => menu.path.startsWith('/admin') || menu.path === '#'));
         setMenusUserId(user.id);
         setMenuState('ready');
@@ -243,19 +258,34 @@ export function AdminSidebar() {
 
   return (
     <aside
-      className={cn('admin-sidebar', collapsed && 'admin-sidebar--collapsed')}
+      className={cn(
+        'admin-sidebar',
+        collapsed && 'admin-sidebar--collapsed',
+        mobileMenu && 'is-expanded',
+      )}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setMobileMenu(false);
+      }}
       aria-label="Navigasi admin"
     >
       <div className="admin-sidebar__brand">
         <span className="admin-sidebar__logo">
-          <Scissors size={18} />
+          <img alt="" src="/logo.svg" width={43} height={24} />
         </span>
         <span className="admin-sidebar__brand-text">
           <strong>TIEN SALON</strong>
-          <small>Admin Panel</small>
         </span>
       </div>
 
+      <button
+        type="button"
+        aria-expanded={mobileMenu}
+        className="ops-menu"
+        onClick={() => setMobileMenu((v) => !v)}
+      >
+        <Menu size={17} />
+        Menu
+      </button>
       <nav className="admin-sidebar__nav">
         {menuState === 'loading' ? <p role="status">Memuat menu...</p> : null}
         {menuState === 'error' ? (

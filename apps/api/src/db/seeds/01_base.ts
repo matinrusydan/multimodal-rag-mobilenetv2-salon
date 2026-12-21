@@ -294,6 +294,29 @@ export async function seed(knex: Knex): Promise<void> {
     }
 
     // services
-    await trx('services').insert(SERVICES).onConflict('slug').ignore();
+    if (await trx.schema.hasTable('service_categories')) {
+      const existing = new Set((await trx('services').select('slug')).map((row) => row.slug));
+      const missing = SERVICES.filter((s) => !existing.has(s.slug));
+      if (missing.length) {
+        await trx('service_categories')
+          .insert(missing.map((s) => ({ name: s.category })))
+          .onConflict()
+          .ignore();
+        const categories = await trx('service_categories').select('name');
+        await trx('services')
+          .insert(
+            missing.map((s) => ({
+              ...s,
+              category:
+                categories.find((c) => c.name.toLowerCase() === s.category.toLowerCase())?.name ??
+                s.category,
+            })),
+          )
+          .onConflict('slug')
+          .ignore();
+      }
+    } else {
+      await trx('services').insert(SERVICES).onConflict('slug').ignore();
+    }
   });
 }

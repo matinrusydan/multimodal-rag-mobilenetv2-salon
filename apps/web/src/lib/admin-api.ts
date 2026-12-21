@@ -95,7 +95,7 @@ export interface PaymentItem {
   createdAt: string;
 }
 
-async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/admin/${path}`, {
     cache: 'no-store',
     ...init,

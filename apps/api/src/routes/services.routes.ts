@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { changeCategory, listCategories } from '../services/CategoryService';
+import { ok } from '../utils/response';
 import {
   create,
   detail,
@@ -23,8 +25,46 @@ const router = Router();
 // Publik
 router.get('/', list);
 router.get('/summary', summary);
+router.get('/catalog/categories', async (_req, res) => {
+  ok(res, await listCategories());
+});
 
 // Admin (RBAC)
+router.get(
+  '/admin/categories',
+  requireAuth,
+  securityEnforce('services.write'),
+  async (_req, res) => {
+    ok(res, await listCategories());
+  },
+);
+router.post(
+  '/admin/categories',
+  requireAuth,
+  securityEnforce('services.write'),
+  async (req, res) => {
+    ok(res, await changeCategory(req.body?.name), 201);
+  },
+);
+router.put(
+  '/admin/categories/:id',
+  requireAuth,
+  securityEnforce('services.write'),
+  validate(serviceIdParamSchema),
+  async (req, res) => {
+    ok(res, await changeCategory(req.body?.name, Number(req.params.id)));
+  },
+);
+router.delete(
+  '/admin/categories/:id',
+  requireAuth,
+  securityEnforce('services.delete'),
+  validate(serviceIdParamSchema),
+  async (req, res) => {
+    await changeCategory(null, Number(req.params.id), true);
+    ok(res, { status: 'deleted' });
+  },
+);
 router.get('/admin/all', requireAuth, securityEnforce('services.read'), listAdmin);
 router.post(
   '/',

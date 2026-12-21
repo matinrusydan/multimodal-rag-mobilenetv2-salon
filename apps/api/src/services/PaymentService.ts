@@ -15,8 +15,8 @@ import {
   generateQrisDataUrl,
   isIncomingPaymentNotification,
   parseRawWebhookPayload,
-  timingSafeEqualString,
 } from '../utils/qris';
+import { qrisConfig, validateMerchant } from './QrisConfig';
 import { telegramService } from './TelegramService';
 
 interface AuthLike {
@@ -165,7 +165,15 @@ export class PaymentService {
 
   async listAdmin(
     auth: AuthLike,
-    query: { page: number; pageSize?: number; limit?: number; status?: string; search?: string },
+    query: {
+      page: number;
+      pageSize?: number;
+      limit?: number;
+      status?: string;
+      search?: string;
+      from?: string;
+      to?: string;
+    },
   ): Promise<{
     items: AdminPaymentItem[];
     total: number;
@@ -180,6 +188,8 @@ export class PaymentService {
       page,
       pageSize,
       status: query.status,
+      from: query.from,
+      to: query.to,
       search: query.search,
     });
     return {
@@ -232,10 +242,9 @@ export class PaymentService {
       reservation.total,
       activePayableAmounts,
     );
-    const dynamicQris = convertStaticToDynamicQris(env.QRIS_STATIC_PAYLOAD, payableAmount, {
-      nmid: env.QRIS_MERCHANT_NMID,
-      merchantName: env.QRIS_MERCHANT_NAME,
-    });
+    const config = await qrisConfig();
+    if (env.NODE_ENV === 'production' || config.updatedAt) validateMerchant(config);
+    const dynamicQris = convertStaticToDynamicQris(config.payload, payableAmount, config);
 
     const saved = existing
       ? await paymentRepository.updateQrisDraft(existing.id, {
@@ -308,6 +317,7 @@ export class PaymentService {
   }
 
   async simulate(auth: AuthLike, input: SimulatePaymentRequest): Promise<SimulatePaymentResult> {
+    if (env.NODE_ENV === 'production') throw new HttpError(404, 'Fitur tidak tersedia.');
     const reservation = await reservationRepository.findByCode(input.reservationId);
     if (!reservation) {
       throw new HttpError(404, 'Reservasi tidak ditemukan');
@@ -332,8 +342,6 @@ export class PaymentService {
       }));
     const paid = await paymentRepository.markPaid(payment.id, `simulate:#${auth.userId}`);
     if (!paid) throw new HttpError(500, 'Gagal memproses pembayaran');
-
-    await reservationRepository.updateStatus(reservation.id, 'confirmed');
 
     return {
       paymentId: paid.code,
@@ -360,7 +368,6 @@ export class PaymentService {
     if (!updated) {
       throw new HttpError(500, 'Gagal memverifikasi pembayaran');
     }
-    await reservationRepository.updateStatus(payment.reservation_id, 'confirmed');
 
     if (options?.notifyTelegram) {
       await telegramService.notifyPaymentVerified({
@@ -423,18 +430,7 @@ export class PaymentService {
     reservationCode?: string;
     amount?: number;
   }> {
-    const expectedSecret = env.QRIS_WEBHOOK_SECRET.trim();
-    if (
-      !expectedSecret ||
-      !params.secret ||
-      !timingSafeEqualString(params.secret, expectedSecret)
-    ) {
-      await paymentRepository.insertWebhookLog({
-        source: 'qris-notification',
-        event_type: 'qris_notification',
-        payload: { preview: params.rawBody.slice(0, 300) },
-        status: 'rejected_secret',
-      });
+    if (!(await qrisConfig()).accepts(params.secret)) {
       throw new HttpError(401, 'Secret webhook QRIS tidak valid');
     }
 

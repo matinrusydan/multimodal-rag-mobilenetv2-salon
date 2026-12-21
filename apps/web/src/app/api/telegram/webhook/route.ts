@@ -2,9 +2,16 @@ import type { NextRequest } from 'next/server';
 
 import { backendRequest, routeError, routeOk } from '@/lib/backend';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const data = await backendRequest('/telegram/webhook', { method: 'GET' });
+    const data = await backendRequest('/telegram/webhook', {
+      method: 'GET',
+      headers: {
+        'x-telegram-bot-api-secret-token':
+          request.headers.get('x-telegram-bot-api-secret-token') ?? '',
+        'x-telegram-admin-id': request.headers.get('x-telegram-admin-id') ?? '',
+      },
+    });
     return routeOk(data);
   } catch (error) {
     return routeError(error);
