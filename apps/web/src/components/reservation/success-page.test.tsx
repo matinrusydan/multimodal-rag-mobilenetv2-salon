@@ -16,6 +16,11 @@ const booking = {
   time: '10:00',
   status: 'confirmed',
 };
+/** Same shape as the API: POST /reservations/track returns { reservation, payment }. */
+const tracked = (payment: object) => ({
+  reservation: { ...booking, payment },
+  payment: { paymentId: 'PAY-1', reservationId: booking.id, ...payment },
+});
 const answer = (data: unknown, status = 200) =>
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ data }, { status })));
 
@@ -33,7 +38,7 @@ describe('halaman sukses', () => {
   it.each(['pending', 'awaiting_verification', 'failed'])(
     'status %s dikembalikan ke pembayaran walaupun browser bilang lunas',
     async (status) => {
-      answer({ ...booking, payment: { status, amount: 40123 } });
+      answer(tracked({ status, amount: 40123 }));
       render(<SuccessPage />);
       await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/payment'));
       expect(screen.queryByText(/Reservasi Berhasil/)).toBeNull();
@@ -48,12 +53,23 @@ describe('halaman sukses', () => {
   });
 
   it('lunas memakai data server, bukan data browser', async () => {
-    answer({ ...booking, payment: { status: 'paid', amount: 40123, uniqueCode: 123 } });
+    answer(tracked({ status: 'paid', amount: 40123, uniqueCode: 123 }));
     render(<SuccessPage />);
     expect(await screen.findByText(/Reservasi Berhasil/)).toBeTruthy();
     expect(screen.getByText('INV-ASLI')).toBeTruthy();
     expect(screen.queryByText('INV-PALSU')).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('akun yang login tanpa kode memakai daftar reservasinya', async () => {
+    const { accessCode: _, ...own } = booking;
+    sessionStorage.setItem('tien_reservation', JSON.stringify({ ...own, userId: 7 }));
+    answer([
+      { ...own, id: 'INV-LAIN', payment: { status: 'pending', amount: 1 } },
+      { ...own, userId: 7, payment: { status: 'paid', amount: 40123 } },
+    ]);
+    render(<SuccessPage />);
+    expect(await screen.findByText('INV-ASLI')).toBeTruthy();
   });
 
   it('server bermasalah tidak dianggap lunas', async () => {

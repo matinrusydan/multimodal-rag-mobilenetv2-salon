@@ -24,8 +24,9 @@ async function fetchReservation({ accessCode, id }: TienReservation): Promise<Re
     : await fetch('/api/reservations', { cache: 'no-store' });
   if ([400, 401, 403, 404].includes(res.status)) return null;
   if (!res.ok) throw new Error('lookup failed');
-  const { data } = (await res.json()) as { data: Reservation | Reservation[] };
-  return (Array.isArray(data) ? data.find((item) => item.id === id) : data) ?? null;
+  // The code lookup wraps the booking as { reservation, payment }; the account list is an array.
+  const { data } = (await res.json()) as { data: { reservation: Reservation } | Reservation[] };
+  return (Array.isArray(data) ? data.find((item) => item.id === id) : data.reservation) ?? null;
 }
 
 export function SuccessPage() {
