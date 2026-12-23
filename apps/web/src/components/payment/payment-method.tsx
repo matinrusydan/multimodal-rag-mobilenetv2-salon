@@ -5,7 +5,8 @@ import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PaymentMethod as PaymentMethodEnum } from '@rag-salon/shared-types';
 
-export type PaymentMethodId = PaymentMethodEnum;
+/** Bank transfer is no longer offered; the shared enum keeps it for older payment records. */
+export type PaymentMethodId = Exclude<PaymentMethodEnum, 'transfer'>;
 
 export const paymentMethods = [
   {
@@ -13,11 +14,6 @@ export const paymentMethods = [
     label: 'QRIS',
     description:
       'Pindai QRIS TIEN SALON dan periksa nominalnya. Setelah membayar, pilih Konfirmasi Pembayaran.',
-  },
-  {
-    id: 'transfer',
-    label: 'Transfer Bank',
-    description: 'Transfer ke BCA 123-456-7890 a.n. TIEN SALON lalu konfirmasi ke admin.',
   },
   {
     id: 'cash',
@@ -80,7 +76,7 @@ export function PaymentMethod({
           {typeof payableAmount === 'number' && payableAmount > 0 ? (
             <div className="text-center text-xs space-y-0.5">
               <p>
-                Nominal Transfer: <strong>{formatRupiah(payableAmount)}</strong>
+                Nominal bayar: <strong>{formatRupiah(payableAmount)}</strong>
               </p>
               {uniqueCode ? <p>Sudah termasuk kode unik +{uniqueCode}</p> : null}
             </div>

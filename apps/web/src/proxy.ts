@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 const SESSION_COOKIE = 'tien_session';
-const PROTECTED_PATHS = ['/admin', '/reservation', '/payment'];
+const PROTECTED_PATHS = ['/admin', '/account', '/reservation/history'];
 const CANONICAL_ORIGIN = 'https://tiensalon.my.id';
 const REDIRECT_HOSTS = new Set(['tien-salon.vercel.app', 'www.tiensalon.my.id']);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -24,7 +24,7 @@ export function AuthPage() {
 
   useEffect(() => {
     if (isReady && isLoggedIn) {
-      router.replace(redirect || '/');
+      router.replace(redirect || '/reservation/history');
     }
   }, [isLoggedIn, isReady, redirect, router]);
 
@@ -42,64 +42,32 @@ export function AuthPage() {
           </Link>
         </div>
 
-        <AnimatePresence initial={false} mode="popLayout">
+        {/* One card for both modes: swapping whole panels in and out left the form invisible on
+            phones, where the hidden illustration never finished its exit animation. */}
+        <div className="auth-figma-grid" data-mode={mode}>
           <motion.div
-            key={mode}
-            className="auth-figma-grid"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            className="auth-figma-panel"
+            layout="position"
+            layoutDependency={mode}
+            transition={MORPH_TRANSITION}
           >
-            {mode === 'register' ? (
-              <>
-                <motion.div
-                  className="auth-figma-visual"
-                  layoutId="auth-visual-panel"
-                  transition={MORPH_TRANSITION}
-                >
-                  <img
-                    src={IMAGE_SRC}
-                    alt="Beauty workspace illustration"
-                    loading="eager"
-                    decoding="sync"
-                    className="auth-figma-visual-image"
-                  />
-                </motion.div>
-                <motion.div
-                  className="auth-figma-panel"
-                  layoutId="auth-form-panel"
-                  transition={MORPH_TRANSITION}
-                >
-                  <AuthForm mode={mode} redirect={redirect} />
-                </motion.div>
-              </>
-            ) : (
-              <>
-                <motion.div
-                  className="auth-figma-panel"
-                  layoutId="auth-form-panel"
-                  transition={MORPH_TRANSITION}
-                >
-                  <AuthForm mode={mode} redirect={redirect} />
-                </motion.div>
-                <motion.div
-                  className="auth-figma-visual"
-                  layoutId="auth-visual-panel"
-                  transition={MORPH_TRANSITION}
-                >
-                  <img
-                    src={IMAGE_SRC}
-                    alt="Beauty workspace illustration"
-                    loading="eager"
-                    decoding="sync"
-                    className="auth-figma-visual-image"
-                  />
-                </motion.div>
-              </>
-            )}
+            <AuthForm key={mode} mode={mode} redirect={redirect} />
           </motion.div>
-        </AnimatePresence>
+          <motion.div
+            className="auth-figma-visual"
+            layout="position"
+            layoutDependency={mode}
+            transition={MORPH_TRANSITION}
+          >
+            <img
+              src={IMAGE_SRC}
+              alt="Beauty workspace illustration"
+              loading="eager"
+              decoding="sync"
+              className="auth-figma-visual-image"
+            />
+          </motion.div>
+        </div>
       </div>
     </div>
   );

@@ -15,6 +15,8 @@ vi.mock('../src/controllers/authController', () => ({
   register: mocks.register,
   logout: (_req: Request, res: Response) => res.sendStatus(204),
   session: (_req: Request, res: Response) => res.json({ ok: true }),
+  changePassword: (_req: Request, res: Response) => res.json({ ok: true }),
+  updateProfile: (_req: Request, res: Response) => res.json({ ok: true }),
 }));
 vi.mock('../src/middleware/requireAuth', () => ({
   requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),

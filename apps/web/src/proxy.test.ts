@@ -49,6 +49,18 @@ describe('proxy canonical redirects & auth guard', () => {
     expect(robotsRes.headers.get('x-middleware-next')).toBe('1');
   });
 
+  it('membuka reservasi untuk tamu dan menjaga riwayat reservasi', () => {
+    for (const path of ['/reservation', '/reservation/check', '/reservation/summary', '/payment']) {
+      const res = proxy(new NextRequest(`https://tiensalon.my.id${path}`));
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    }
+    const history = proxy(new NextRequest('https://tiensalon.my.id/reservation/history'));
+    expect(history.status).toBe(307);
+    expect(history.headers.get('location')).toBe(
+      'https://tiensalon.my.id/auth?redirect=%2Freservation%2Fhistory',
+    );
+  });
+
   it('menjaga rute /admin tanpa session cookie tetap diarahkan ke /auth', () => {
     const adminReq = new NextRequest('https://tiensalon.my.id/admin', {
       headers: { host: 'tiensalon.my.id' },

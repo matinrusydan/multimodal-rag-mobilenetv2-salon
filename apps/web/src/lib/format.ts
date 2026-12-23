@@ -23,28 +23,29 @@ export function formatDate(value: string): string {
   return DATE_FORMATTER.format(parsed);
 }
 
-export function getTomorrowInputValue(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-
-  return date.toISOString().slice(0, 10);
+/** Next bookable days as YYYY-MM-DD, counted from tomorrow in salon time (WIB). */
+export function getUpcomingDates(count: number, now = new Date()): string[] {
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  return Array.from({ length: count }, (_, index) => {
+    const day = new Date(`${today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + index + 1);
+    return day.toISOString().slice(0, 10);
+  });
 }
 
-export function isPastTimeForDate(dateValue: string, timeValue: string): boolean {
-  if (!dateValue) {
-    return false;
-  }
+export function getTomorrowInputValue(now?: Date): string {
+  return getUpcomingDates(1, now)[0];
+}
 
-  const now = new Date();
-  const today = now.toISOString().slice(0, 10);
+/** Formats a YYYY-MM-DD value without shifting it to another day. */
+export function formatCalendarDay(value: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('id-ID', { ...options, timeZone: 'UTC' }).format(
+    new Date(`${value}T00:00:00Z`),
+  );
+}
 
-  if (dateValue !== today) {
-    return false;
-  }
-
-  const [hour, minute] = timeValue.split(':').map(Number);
-  const selected = new Date();
-  selected.setHours(hour, minute, 0, 0);
-
-  return selected <= now;
+export function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours ? `${hours} jam` : '', rest ? `${rest} menit` : ''].filter(Boolean).join(' ');
 }

@@ -66,6 +66,7 @@ export function SiteFooter({ className }: SiteFooterProps) {
         <div className="site-footer__column">
           <h3>Akun &amp; Reservasi</h3>
           <Link href="/reservation">Buat Reservasi</Link>
+          <Link href="/reservation/check">Cek Reservasi</Link>
           <Link href="/consult">Analisis Rambut</Link>
           <Link href="/auth">Masuk</Link>
           <Link href="/auth?mode=register">Daftar</Link>

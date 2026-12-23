@@ -11,6 +11,8 @@ export interface AuthUser {
   type: number;
   permissions: string[];
   roles: string[];
+  username?: string | null;
+  phone?: string | null;
 }
 
 export function notifyAuthChange() {

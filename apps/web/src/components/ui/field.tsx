@@ -17,7 +17,11 @@ export function Field({ label, htmlFor, error, hint, children, className }: Fiel
       <label htmlFor={htmlFor}>{label}</label>
       {children}
       {hint ? <p className="form-field__hint">{hint}</p> : null}
-      {error ? <p className="form-field__error">{error}</p> : null}
+      {error ? (
+        <p id={`${htmlFor}-error`} className="form-field__error">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -62,7 +62,9 @@ export interface ServiceItem {
 
 export interface ReservationItem {
   id: string;
-  userId: number;
+  userId: number | null;
+  customerName?: string;
+  phone?: string;
   items: Array<{ serviceId: number; serviceName: string; price: number }>;
   total: number;
   date: string;
@@ -77,9 +79,10 @@ export interface PaymentItem {
   code: string;
   reservationId: number;
   reservationCode: string;
-  userId: number;
+  userId: number | null;
   customerName?: string;
-  customerEmail?: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
   serviceNames?: string | null;
   method: string;
   status: string;

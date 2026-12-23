@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { verifyToken } from '../config/jwt';
+import { passwordStamp, verifyToken } from '../config/jwt';
 import { userRepository } from '../repositories/UserRepository';
 import { permissionCache } from '../services/PermissionCache';
 import { HttpError } from '../utils/problemDetails';
@@ -14,8 +14,9 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     }
 
     let userId: number;
+    let pwd: string | undefined;
     try {
-      ({ userId } = verifyToken(token));
+      ({ userId, pwd } = verifyToken(token));
     } catch {
       next(new HttpError(401, 'Sesi tidak valid atau kedaluwarsa'));
       return;
@@ -24,6 +25,12 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     const user = await userRepository.findById(userId);
     if (!user || user.status !== 'active') {
       next(new HttpError(401, 'Akun tidak ditemukan atau nonaktif'));
+      return;
+    }
+
+    // Tokens issued before this check have no stamp; they stay valid until they expire.
+    if (pwd && pwd !== passwordStamp(user.password_hash)) {
+      next(new HttpError(401, 'Password sudah diganti. Silakan masuk lagi'));
       return;
     }
 

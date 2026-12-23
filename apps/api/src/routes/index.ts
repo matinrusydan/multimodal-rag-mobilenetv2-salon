@@ -14,6 +14,7 @@ import routesRoutes from './routes.routes';
 import servicesRoutes from './services.routes';
 import settingsRoutes from './settings.routes';
 import telegramRoutes from './telegram.routes';
+import testingRoutes from './testing.routes';
 import usersRoutes from './users.routes';
 
 const router = Router();
@@ -25,6 +26,7 @@ router.use('/api/settings', settingsRoutes);
 router.use('/api/reservations', reservationsRoutes);
 router.use('/api/payments', paymentsRoutes);
 router.use('/api/telegram', telegramRoutes);
+router.use('/api/testing', testingRoutes);
 router.use('/api/analyze', analyzeRoutes);
 router.use('/api/chat', chatRoutes);
 router.use('/api/agent', agentRoutes);

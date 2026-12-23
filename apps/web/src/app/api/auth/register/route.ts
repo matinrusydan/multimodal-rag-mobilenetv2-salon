@@ -10,6 +10,8 @@ type UserResponse = {
   type: number;
   permissions: string[];
   roles: Array<{ code: string }>;
+  username?: string | null;
+  phone?: string | null;
 };
 
 type RegisterData = {
@@ -21,6 +23,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as {
       name?: string;
+      username?: string;
       email?: string;
       password?: string;
     };
@@ -34,6 +37,7 @@ export async function POST(request: NextRequest) {
       method: 'POST',
       body: JSON.stringify({
         name: body.name,
+        username: body.username,
         email: body.email,
         password: body.password,
       }),

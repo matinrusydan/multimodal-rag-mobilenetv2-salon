@@ -93,6 +93,16 @@ export function ReservationsManager() {
         columns={[
           { key: 'id', label: 'Kode', render: (r) => <code>{r.id}</code> },
           {
+            key: 'customer',
+            label: 'Pelanggan',
+            render: (r) => (
+              <div>
+                <div className="font-medium text-gray-900">{r.customerName || '-'}</div>
+                {r.phone ? <div className="text-xs text-gray-500">{r.phone}</div> : null}
+              </div>
+            ),
+          },
+          {
             key: 'items',
             label: 'Layanan',
             render: (r) => r.items.map((i) => i.serviceName).join(', ') || '-',

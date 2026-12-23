@@ -22,6 +22,7 @@
     "test": "turbo run test",
     "test:api": "turbo run test --filter=api",
     "test:rag": "pnpm --filter ai test:rag",
+    "test:e2e": "node scripts/e2e.mjs",
     "test:web": "turbo run test --filter=web",
     "migrate": "turbo run migrate --filter=api",
     "seed": "turbo run seed --filter=api",

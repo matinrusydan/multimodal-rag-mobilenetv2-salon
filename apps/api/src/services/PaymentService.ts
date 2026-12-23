@@ -5,8 +5,9 @@ import {
   type PaymentRow,
   paymentRepository,
 } from '../repositories/PaymentRepository';
-import { reservationRepository } from '../repositories/ReservationRepository';
+import { type ReservationRow, reservationRepository } from '../repositories/ReservationRepository';
 import { userRepository } from '../repositories/UserRepository';
+import { normalizeAccessCode } from '../utils/accessCode';
 import { HttpError } from '../utils/problemDetails';
 import {
   allocateUniqueCode,
@@ -57,9 +58,10 @@ export interface AdminPaymentItem {
   reservationId: number;
   reservationCode: string;
   reservationDate: string;
-  userId: number;
+  userId: number | null;
   customerName: string;
-  customerEmail: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
   serviceNames: string | null;
   method: string;
   status: string;
@@ -86,6 +88,7 @@ function mapAdminPayment(row: AdminPaymentRow): AdminPaymentItem {
     userId: row.user_id,
     customerName: row.customer_name,
     customerEmail: row.customer_email,
+    customerPhone: row.customer_phone,
     serviceNames: row.service_names,
     method: row.method,
     status: row.status,
@@ -114,7 +117,7 @@ export class PaymentService {
     }
   }
 
-  private ensureReservationAccess(auth: AuthLike, ownerId: number) {
+  private ensureReservationAccess(auth: AuthLike, ownerId: number | null) {
     if (
       auth.type !== 0 &&
       !auth.permissions.includes('reservations.read') &&
@@ -210,6 +213,34 @@ export class PaymentService {
     return mapAdminPayment(row);
   }
 
+  /** The random access code replaces a login for guests. */
+  private async reservationByAccessCode(rawCode: string): Promise<ReservationRow> {
+    const code = normalizeAccessCode(rawCode);
+    const reservation = code ? await reservationRepository.findByAccessCode(code) : undefined;
+    if (!reservation) throw new HttpError(404, 'Kode reservasi tidak ditemukan');
+    return reservation;
+  }
+
+  async createOrGetQrisByAccessCode(accessCode: string): Promise<QrisPaymentDetail> {
+    return this.prepareQris(await this.reservationByAccessCode(accessCode));
+  }
+
+  async confirmByAccessCode(accessCode: string): Promise<QrisPaymentDetail> {
+    const reservation = await this.reservationByAccessCode(accessCode);
+    const existing = await paymentRepository.findByReservationId(reservation.id);
+    // Do not let an open endpoint send the same Telegram message over and over.
+    if (existing?.status === 'awaiting_verification') {
+      return this.toQrisDetail(existing, reservation.code, { telegramNotified: false });
+    }
+    return this.confirmReservation(reservation);
+  }
+
+  async statusByAccessCode(accessCode: string): Promise<QrisPaymentDetail | null> {
+    const reservation = await this.reservationByAccessCode(accessCode);
+    const payment = await paymentRepository.findByReservationId(reservation.id);
+    return payment ? this.toQrisDetail(payment, reservation.code) : null;
+  }
+
   async createOrGetQrisPayment(
     auth: AuthLike,
     reservationCode: string,
@@ -219,6 +250,10 @@ export class PaymentService {
       throw new HttpError(404, 'Reservasi tidak ditemukan');
     }
     this.ensureReservationAccess(auth, reservation.user_id);
+    return this.prepareQris(reservation);
+  }
+
+  private async prepareQris(reservation: ReservationRow): Promise<QrisPaymentDetail> {
     if (reservation.status === 'cancelled') {
       throw new HttpError(409, 'Reservasi dibatalkan, tidak dapat dibayar');
     }
@@ -282,13 +317,17 @@ export class PaymentService {
       throw new HttpError(404, 'Reservasi tidak ditemukan');
     }
     this.ensureReservationAccess(auth, reservation.user_id);
+    return this.confirmReservation(reservation);
+  }
+
+  private async confirmReservation(reservation: ReservationRow): Promise<QrisPaymentDetail> {
     if (reservation.status === 'cancelled') {
       throw new HttpError(409, 'Reservasi dibatalkan, tidak dapat dikonfirmasi');
     }
 
     let existing = await paymentRepository.findByReservationId(reservation.id);
     if (!existing || !existing.qris_payload) {
-      await this.createOrGetQrisPayment(auth, reservation.code);
+      await this.prepareQris(reservation);
       existing = await paymentRepository.findByReservationId(reservation.id);
     }
     if (!existing) {
@@ -303,12 +342,16 @@ export class PaymentService {
       throw new HttpError(500, 'Gagal memperbarui status konfirmasi pembayaran');
     }
 
-    const customer = await userRepository.findById(reservation.user_id);
+    const customer = reservation.user_id
+      ? await userRepository.findById(reservation.user_id)
+      : undefined;
     const telegramNotified = await telegramService.notifyPaymentConfirmation({
       payment: updated,
       reservationCode: reservation.code,
-      customerName: customer?.name ?? `Pelanggan #${reservation.user_id}`,
+      customerName:
+        reservation.customer_name ?? customer?.name ?? `Pelanggan #${reservation.user_id}`,
       customerEmail: customer?.email,
+      customerPhone: reservation.customer_phone ?? undefined,
       date: reservation.date,
       time: reservation.time,
     });
@@ -336,7 +379,7 @@ export class PaymentService {
       existing ??
       (await paymentRepository.create({
         reservation_id: reservation.id,
-        user_id: auth.userId,
+        user_id: reservation.user_id,
         method: input.method,
         amount: reservation.total,
       }));
@@ -378,6 +421,14 @@ export class PaymentService {
     }
 
     return { payment: updated, reservationCode, alreadyPaid: false };
+  }
+
+  /** Test reservations only (see TestingService). Sends no Telegram message. */
+  async approveTestPayment(reservationId: number, by: string): Promise<{ status: string }> {
+    const payment = await paymentRepository.findByReservationId(reservationId);
+    if (!payment) throw new HttpError(404, 'Pembayaran belum dibuat');
+    const result = await this.verifyByIdOrCode(payment.id, by);
+    return { status: result.payment.status };
   }
 
   async rejectByIdOrCode(
@@ -489,11 +540,13 @@ export class PaymentService {
     return { matched: false, reason: 'unmatched_amount' };
   }
 
-  async status(reservationCode: string): Promise<QrisPaymentDetail> {
+  async status(auth: AuthLike, reservationCode: string): Promise<QrisPaymentDetail> {
     const reservation = await reservationRepository.findByCode(reservationCode);
     if (!reservation) {
       throw new HttpError(404, 'Reservasi tidak ditemukan');
     }
+    // Invoice numbers are guessable, so being logged in is not enough.
+    this.ensureReservationAccess(auth, reservation.user_id);
     const payment = await paymentRepository.findByReservationId(reservation.id);
     if (!payment) {
       throw new HttpError(404, 'Pembayaran belum dibuat');

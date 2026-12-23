@@ -6,7 +6,7 @@ export interface PaymentRow {
   id: number;
   code: string;
   reservation_id: number;
-  user_id: number;
+  user_id: number | null;
   method: string;
   status: string;
   amount: number;
@@ -26,9 +26,10 @@ export interface PaymentRow {
 export interface AdminPaymentRow extends PaymentRow {
   reservation_code: string;
   reservation_date: string;
-  customer_id: number;
+  customer_id: number | null;
   customer_name: string;
-  customer_email: string;
+  customer_email: string | null;
+  customer_phone: string | null;
   service_names: string | null;
 }
 
@@ -38,10 +39,10 @@ export class PaymentRepository extends BaseRepository {
     const result = await this.db.raw(
       `
       SELECT r.code,r.date::text AS day, to_char(r.time,'HH24:MI') AS time,
-          u.name AS customer,r.status AS reservation,r.total,
+          coalesce(r.customer_name,u.name) AS customer,r.status AS reservation,r.total,
           p.code AS payment,coalesce(p.status,'unpaid') AS status,p.amount,
           coalesce(items.entries,'[]'::json) AS items
-      FROM reservations r JOIN users u ON u.id=r.user_id
+      FROM reservations r LEFT JOIN users u ON u.id=r.user_id
       LEFT JOIN LATERAL (
         SELECT code,status,amount FROM payments WHERE reservation_id=r.id
         ORDER BY (status='paid') DESC, id DESC LIMIT 1
@@ -59,7 +60,7 @@ export class PaymentRepository extends BaseRepository {
   private adminQuery() {
     return this.db('payments as p')
       .join('reservations as r', 'r.id', 'p.reservation_id')
-      .join('users as u', 'u.id', 'p.user_id')
+      .leftJoin('users as u', 'u.id', 'p.user_id')
       .leftJoin('reservation_items as ri', 'ri.reservation_id', 'r.id')
       .select(
         'p.id',
@@ -83,8 +84,9 @@ export class PaymentRepository extends BaseRepository {
         'r.code as reservation_code',
         'r.date as reservation_date',
         'u.id as customer_id',
-        'u.name as customer_name',
+        this.db.raw('coalesce(r.customer_name, u.name) as customer_name'),
         'u.email as customer_email',
+        'r.customer_phone',
         this.db.raw("string_agg(DISTINCT ri.service_name, ', ') as service_names"),
       )
       .groupBy(
@@ -111,6 +113,8 @@ export class PaymentRepository extends BaseRepository {
         'u.id',
         'u.name',
         'u.email',
+        'r.customer_name',
+        'r.customer_phone',
       );
   }
 
@@ -133,6 +137,8 @@ export class PaymentRepository extends BaseRepository {
             .whereILike('p.code', term)
             .orWhereILike('u.name', term)
             .orWhereILike('u.email', term)
+            .orWhereILike('r.customer_name', term)
+            .orWhereILike('r.customer_phone', term)
             .orWhereILike('r.code', term),
         );
       }
@@ -141,7 +147,7 @@ export class PaymentRepository extends BaseRepository {
     const count = applyFilters(
       this.db('payments as p')
         .join('reservations as r', 'r.id', 'p.reservation_id')
-        .join('users as u', 'u.id', 'p.user_id'),
+        .leftJoin('users as u', 'u.id', 'p.user_id'),
     );
     const totalRow = (await count.countDistinct({ total: 'p.id' }).first()) as {
       total?: number | string;
@@ -162,6 +168,10 @@ export class PaymentRepository extends BaseRepository {
 
   async findByReservationId(reservationId: number): Promise<PaymentRow | undefined> {
     return this.db<PaymentRow>('payments').where({ reservation_id: reservationId }).first();
+  }
+
+  async findByReservationIds(reservationIds: number[]): Promise<PaymentRow[]> {
+    return this.db<PaymentRow>('payments').whereIn('reservation_id', reservationIds).orderBy('id');
   }
 
   async findByCode(code: string): Promise<PaymentRow | undefined> {
@@ -196,7 +206,7 @@ export class PaymentRepository extends BaseRepository {
 
   async create(input: {
     reservation_id: number;
-    user_id: number;
+    user_id: number | null;
     method: string;
     amount: number;
     status?: string;

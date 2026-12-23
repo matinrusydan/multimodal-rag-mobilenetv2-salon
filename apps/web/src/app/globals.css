@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../styles/auth.css";
+@import "../styles/reservation.css";
 
 @custom-variant dark (&:is(.dark *));
 

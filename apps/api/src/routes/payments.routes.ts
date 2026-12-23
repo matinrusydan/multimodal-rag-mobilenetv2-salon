@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { guestAccessLimiter } from '../config/rateLimit';
 import { paymentRepository } from '../repositories/PaymentRepository';
 import {
   merchantInfo,
@@ -11,7 +12,9 @@ import {
 import { ok } from '../utils/response';
 import {
   confirm,
+  confirmGuest,
   createQris,
+  createQrisGuest,
   detailAdmin,
   listAdmin,
   qrisWebhookNotification,
@@ -34,6 +37,7 @@ import {
   rejectPaymentSchema,
   simulateSchema,
 } from '../schemas/payment.schema';
+import { reservationAccessSchema } from '../schemas/reservation.schema';
 
 const router = Router();
 router.get(
@@ -79,6 +83,8 @@ router.post(
   validate(confirmPaymentSchema),
   confirm,
 );
+router.post('/guest/qris', guestAccessLimiter, validate(reservationAccessSchema), createQrisGuest);
+router.post('/guest/confirm', guestAccessLimiter, validate(reservationAccessSchema), confirmGuest);
 router.post('/webhook/qris-notification', qrisWebhookNotification);
 router.post(
   '/simulate',

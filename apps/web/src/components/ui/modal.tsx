@@ -14,6 +14,8 @@ type ModalProps = {
   children: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
+  /** False hides the close button while the caller keeps the dialog open. */
+  dismissible?: boolean;
   onCloseAutoFocus?: React.ComponentProps<typeof Dialog.Content>['onCloseAutoFocus'];
 };
 
@@ -25,6 +27,7 @@ export function Modal({
   children,
   footer,
   className,
+  dismissible = true,
   onCloseAutoFocus,
 }: ModalProps) {
   return (
@@ -37,9 +40,11 @@ export function Modal({
         >
           <div className="admin-modal__header">
             <Dialog.Title className="admin-modal__title">{title}</Dialog.Title>
-            <Dialog.Close className="admin-modal__close" aria-label="Tutup">
-              <X size={18} />
-            </Dialog.Close>
+            {dismissible ? (
+              <Dialog.Close className="admin-modal__close" aria-label="Tutup">
+                <X size={18} />
+              </Dialog.Close>
+            ) : null}
           </div>
           <Dialog.Description className="admin-modal__desc">
             {description ?? title}

@@ -69,7 +69,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
+    // Browser extensions such as page translators add attributes to <html> before hydration.
+    <html lang="id" suppressHydrationWarning>
       <body className={`${cormorant.variable} ${dmSans.variable} font-sans antialiased`}>
         <AppShell>{children}</AppShell>
         <Analytics />

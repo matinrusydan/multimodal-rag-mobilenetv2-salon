@@ -1,7 +1,8 @@
 'use client';
 
+import { RegisterRequestSchema } from '@rag-salon/shared-types';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
+import { AtSign, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type React from 'react';
@@ -29,6 +30,13 @@ type AuthFormProps = {
   redirect?: string;
 };
 
+type LoginId = 'email' | 'username';
+
+const LOGIN_OPTIONS: { id: LoginId; label: string }[] = [
+  { id: 'email', label: 'Email' },
+  { id: 'username', label: 'Username' },
+];
+
 const fieldMotion = {
   initial: { opacity: 0, y: -8 },
   animate: { opacity: 1, y: 0 },
@@ -45,10 +53,11 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [loginWith, setLoginWith] = useState<LoginId>('email');
   const [data, setData] = useState({
-    emailOrUsername: '',
     email: '',
     name: '',
+    username: '',
     password: '',
     confirmPassword: '',
   });
@@ -66,13 +75,23 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
       setError('Password dan konfirmasi password harus cocok.');
       return;
     }
+    const invalid = isRegister ? RegisterRequestSchema.safeParse(data).error : undefined;
+    if (invalid) {
+      setError(`${invalid.issues[0].message}.`);
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
       const payload = isRegister
-        ? { name: data.name, email: data.email, password: data.password }
-        : { email: data.emailOrUsername, password: data.password };
+        ? {
+            name: data.name,
+            username: data.username,
+            email: data.email,
+            password: data.password,
+          }
+        : { [loginWith]: data[loginWith], password: data.password };
 
       const res = await fetch(isRegister ? '/api/auth/register' : '/api/auth/login', {
         method: 'POST',
@@ -90,7 +109,7 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
       }
 
       notifyAuthChange();
-      router.push(redirect || '/');
+      router.push(redirect || '/reservation/history');
     } catch {
       setError('Terjadi kesalahan jaringan. Silakan coba lagi.');
     } finally {
@@ -106,6 +125,25 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
       </div>
 
       <form onSubmit={handleSubmit} className="auth-figma-form">
+        {isRegister ? null : (
+          <fieldset className="auth-login-with">
+            <legend>Masuk dengan</legend>
+            {LOGIN_OPTIONS.map(({ id, label }) => (
+              <label key={id}>
+                <input
+                  type="radio"
+                  name="loginWith"
+                  checked={loginWith === id}
+                  onChange={() => {
+                    setLoginWith(id);
+                    setError('');
+                  }}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         <AnimatePresence initial={false} mode="popLayout">
           {isRegister ? (
             <>
@@ -118,7 +156,25 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
                   name="name"
                   value={data.name}
                   onChange={handleChange}
+                  placeholder="Masukkan nama lengkap"
+                  autoComplete="name"
+                  className="auth-figma-input"
+                  required
+                />
+              </motion.div>
+              <motion.div key="username" className="auth-figma-field" {...fieldMotion}>
+                <div className="auth-figma-field-icon">
+                  <AtSign size={20} />
+                </div>
+                <input
+                  type="text"
+                  name="username"
+                  value={data.username}
+                  onChange={handleChange}
                   placeholder="Masukkan username anda"
+                  autoComplete="username"
+                  minLength={3}
+                  maxLength={30}
                   className="auth-figma-input"
                   required
                 />
@@ -139,16 +195,20 @@ export function AuthForm({ mode, redirect }: AuthFormProps) {
               </motion.div>
             </>
           ) : (
-            <motion.div key="emailOrUsername" className="auth-figma-field" {...fieldMotion}>
+            <motion.div key="login-id" className="auth-figma-field" {...fieldMotion}>
               <div className="auth-figma-field-icon">
-                <User size={20} />
+                {loginWith === 'email' ? <Mail size={20} /> : <AtSign size={20} />}
               </div>
               <input
-                type="text"
-                name="emailOrUsername"
-                value={data.emailOrUsername}
+                key={loginWith}
+                type={loginWith === 'email' ? 'email' : 'text'}
+                name={loginWith}
+                value={data[loginWith]}
                 onChange={handleChange}
-                placeholder="Masukan email atau username"
+                placeholder={`Masukkan ${loginWith} anda`}
+                aria-label={loginWith === 'email' ? 'Email' : 'Username'}
+                autoComplete={loginWith}
+                autoCapitalize="none"
                 className="auth-figma-input"
                 required
               />

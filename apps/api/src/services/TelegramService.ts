@@ -191,6 +191,7 @@ export class TelegramService {
     reservationCode: string;
     customerName: string;
     customerEmail?: string;
+    customerPhone?: string;
     date: string | Date;
     time: string;
   }): Promise<boolean> {
@@ -209,6 +210,7 @@ export class TelegramService {
       `Kode Pembayaran: <code>${escapeTelegramHtml(params.payment.code)}</code>`,
       `Pelanggan: <b>${escapeTelegramHtml(params.customerName)}</b>`,
       ...(params.customerEmail ? [`Email: ${escapeTelegramHtml(params.customerEmail)}`] : []),
+      ...(params.customerPhone ? [`Telepon: ${escapeTelegramHtml(params.customerPhone)}`] : []),
       `Jadwal: ${escapeTelegramHtml(params.date)} pukul ${escapeTelegramHtml(params.time)}`,
       `Subtotal Layanan: ${formatRupiah(baseAmount)}`,
       `Kode Unik: <code>+${uniqueCode}</code>`,

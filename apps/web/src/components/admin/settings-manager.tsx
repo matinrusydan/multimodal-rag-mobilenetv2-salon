@@ -4,6 +4,7 @@ import { Plug, Plus, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
+import { TestingModePanel } from '@/components/admin/testing-mode-panel';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Select } from '@/components/ui/select';
@@ -342,19 +343,22 @@ export function SettingsManager() {
 
       <div className="ops-settings">
         <nav className="ops-card" aria-label="Bagian pengaturan">
-          {['Profil salon', 'Jam buka', 'Kanal resmi', 'Sumber RAG', 'Model AI'].map((title) => (
-            <button
-              type="button"
-              key={title}
-              aria-pressed={tab === title}
-              onClick={() => setTab(title)}
-            >
-              {title}
-            </button>
-          ))}
+          {['Profil salon', 'Jam buka', 'Kanal resmi', 'Sumber RAG', 'Model AI', 'Testing'].map(
+            (title) => (
+              <button
+                type="button"
+                key={title}
+                aria-pressed={tab === title}
+                onClick={() => setTab(title)}
+              >
+                {title}
+              </button>
+            ),
+          )}
           <Link href="/admin/payments/qris">QRIS dinamis</Link>
         </nav>
         <div className="ops-card">
+          {tab === 'Testing' ? <TestingModePanel /> : null}
           <div hidden={tab !== 'Profil salon'}>
             <h2 className="admin-panel__section-title">Profil salon</h2>
             <div className="admin-form">

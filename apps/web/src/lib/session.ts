@@ -1,5 +1,5 @@
 import { SESSION_KEYS } from '@/lib/constants';
-import type { PaymentMethod } from '@rag-salon/shared-types';
+import type { PaymentMethod, Reservation } from '@rag-salon/shared-types';
 
 export interface TienReservationItem {
   serviceId: number;
@@ -9,13 +9,17 @@ export interface TienReservationItem {
 
 export interface TienReservation {
   id: string;
-  userId: number;
+  /** Null for a guest reservation. */
+  userId: number | null;
+  accessCode?: string;
+  /** The guest has copied the code or saved the invoice. */
+  codeSaved?: boolean;
   customerName: string;
   email: string;
   phone: string;
   items: TienReservationItem[];
   total: number;
-  status: string;
+  status: Reservation['status'];
   date: string;
   time: string;
   notes?: string;

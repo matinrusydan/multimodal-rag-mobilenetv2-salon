@@ -5,6 +5,7 @@ export interface UserRow {
   name: string;
   username: string | null;
   email: string;
+  phone: string | null;
   password_hash: string;
   type: number;
   status: string;
@@ -27,11 +28,18 @@ export class UserRepository extends BaseRepository {
   }
 
   async findByEmail(email: string): Promise<UserRow | undefined> {
-    return this.db<UserRow>('users').where({ email }).first();
+    // Older rows may hold capitals; an exact match wins if two rows differ only by case.
+    return this.db<UserRow>('users')
+      .whereRaw('lower(email) = lower(?)', [email])
+      .orderByRaw('(email = ?) desc, id', [email])
+      .first();
   }
 
   async findByUsername(username: string): Promise<UserRow | undefined> {
-    return this.db<UserRow>('users').where({ username }).first();
+    return this.db<UserRow>('users')
+      .whereRaw('lower(username) = lower(?)', [username])
+      .orderByRaw('(username = ?) desc, id', [username])
+      .first();
   }
 
   list(): Promise<UserRow[]> {
@@ -60,6 +68,7 @@ export class UserRepository extends BaseRepository {
         | 'name'
         | 'username'
         | 'email'
+        | 'phone'
         | 'type'
         | 'status'
         | 'password_hash'

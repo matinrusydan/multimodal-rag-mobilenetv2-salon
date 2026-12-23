@@ -5,11 +5,21 @@ import { getSession } from '@/lib/web-session';
 
 export async function POST(request: NextRequest) {
   try {
+    const body = (await request.json().catch(() => null)) as {
+      reservationId?: string;
+      accessCode?: string;
+    } | null;
+    if (body?.accessCode) {
+      const data = await backendRequest('/payments/guest/qris', {
+        method: 'POST',
+        body: JSON.stringify({ accessCode: body.accessCode }),
+      });
+      return routeOk(data);
+    }
     const session = await getSession();
     if (!session) {
       return routeError(problem(401, 'Tidak terautentikasi', 'Silakan masuk terlebih dahulu.'));
     }
-    const body = (await request.json().catch(() => null)) as { reservationId?: string } | null;
     if (!body?.reservationId) {
       return routeError(problem(400, 'Permintaan tidak valid', 'ID reservasi wajib diisi.'));
     }

@@ -3,18 +3,23 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { SaveInvoiceModal } from '@/components/reservation/save-invoice-modal';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { SESSION_KEYS } from '@/lib/constants';
 import { formatDate, formatRupiah } from '@/lib/format';
-import { type TienReservation, readSession } from '@/lib/session';
+import { type TienReservation, readSession, writeSession } from '@/lib/session';
 
 export function ReservationSummary() {
   const router = useRouter();
   const [reservation, setReservation] = useState<TienReservation | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    setReservation(readSession<TienReservation>(SESSION_KEYS.reservation));
+    const current = readSession<TienReservation>(SESSION_KEYS.reservation);
+    setReservation(current);
+    // Guests can only come back with the code, so ask them to keep it right away.
+    setIsSaving(Boolean(current?.accessCode && current.userId === null && !current.codeSaved));
   }, []);
 
   if (!reservation) {
@@ -31,7 +36,7 @@ export function ReservationSummary() {
         <div>
           <h2>Data Pelanggan</h2>
           <p>{reservation.customerName}</p>
-          <p>{reservation.email}</p>
+          {reservation.email ? <p>{reservation.email}</p> : null}
           <p>{reservation.phone}</p>
         </div>
         <div>
@@ -68,6 +73,13 @@ export function ReservationSummary() {
         </Button>
         <Button onClick={() => router.push('/payment')}>Lanjut Pembayaran</Button>
       </div>
+      <SaveInvoiceModal
+        reservation={reservation}
+        open={isSaving}
+        required
+        onClose={() => setIsSaving(false)}
+        onSaved={() => writeSession(SESSION_KEYS.reservation, { ...reservation, codeSaved: true })}
+      />
     </section>
   );
 }

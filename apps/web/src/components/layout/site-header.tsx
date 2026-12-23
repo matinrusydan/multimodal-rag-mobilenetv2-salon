@@ -1,6 +1,7 @@
 'use client';
 
 import { BrandLogo } from '@/components/brand/brand-logo';
+import { AccountMenu } from '@/components/layout/account-menu';
 import { Button } from '@/components/ui/button';
 import { NAV_ITEMS } from '@/lib/constants';
 import { useAuth } from '@/lib/use-auth';
@@ -37,9 +38,14 @@ export function SiteHeader({ className }: SiteHeaderProps) {
     router.push('/');
   };
 
+  const reservationLink = isLoggedIn
+    ? { label: 'Riwayat Reservasi', short: 'Riwayat', href: '/reservation/history' }
+    : { label: 'Cek Reservasi', short: 'Cek Reservasi', href: '/reservation/check' };
+
+  // Logged in on a wide screen, the history lives in the account menu.
   const renderLinks = (isMobile = false) => (
     <>
-      {NAV_ITEMS.map((item) => (
+      {(isLoggedIn && !isMobile ? NAV_ITEMS : [...NAV_ITEMS, reservationLink]).map((item) => (
         <Link
           key={item.href}
           href={item.href}
@@ -65,15 +71,12 @@ export function SiteHeader({ className }: SiteHeaderProps) {
               <Button href="/reservation" size="sm">
                 Reservasi
               </Button>
-              {isAdmin ? (
-                <Button href="/admin" variant="outline" size="sm">
-                  Admin
-                </Button>
-              ) : null}
-              <span className="site-header__greeting">Halo, {user?.name}</span>
-              <Button variant="outline" size="sm" onClick={handleLogout}>
-                Keluar
-              </Button>
+              <AccountMenu
+                name={user?.name ?? ''}
+                email={user?.email ?? ''}
+                isAdmin={isAdmin}
+                onLogout={handleLogout}
+              />
             </>
           ) : (
             <>
@@ -89,6 +92,9 @@ export function SiteHeader({ className }: SiteHeaderProps) {
             </>
           )}
         </div>
+        <Link href={reservationLink.href} className="site-header__quick">
+          {reservationLink.short}
+        </Link>
         <button
           className="site-header__menu-button"
           type="button"
@@ -105,6 +111,13 @@ export function SiteHeader({ className }: SiteHeaderProps) {
             {renderLinks(true)}
             {isLoggedIn ? (
               <>
+                <Link
+                  href="/account"
+                  className="site-header__link"
+                  onClick={() => setIsOpen(false)}
+                >
+                  Akun Saya
+                </Link>
                 <Button href="/reservation" onClick={() => setIsOpen(false)}>
                   Reservasi
                 </Button>
@@ -113,7 +126,6 @@ export function SiteHeader({ className }: SiteHeaderProps) {
                     Admin
                   </Button>
                 ) : null}
-                <span className="site-header__greeting">Halo, {user?.name}</span>
                 <Button variant="outline" onClick={handleLogout}>
                   Keluar
                 </Button>

@@ -4,17 +4,14 @@ import { Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { SaveInvoiceModal } from '@/components/reservation/save-invoice-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { SESSION_KEYS } from '@/lib/constants';
 import { formatDate, formatRupiah } from '@/lib/format';
-import {
-  type TienPayment,
-  type TienReservation,
-  clearReservationFlow,
-  readSession,
-} from '@/lib/session';
+import { type TienPayment, type TienReservation, readSession } from '@/lib/session';
+import type { InvoiceReservation } from '@/lib/reservation-view';
 
 type SuccessState = {
   reservation: TienReservation;
@@ -24,14 +21,15 @@ type SuccessState = {
 export function SuccessPage() {
   const router = useRouter();
   const [state, setState] = useState<SuccessState | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
+  // The page transition mounts this twice, so the flow is cleared by the next reservation form.
   useEffect(() => {
     const reservation = readSession<TienReservation>(SESSION_KEYS.reservation);
     const payment = readSession<TienPayment>(SESSION_KEYS.payment);
 
     if (reservation && payment) {
       setState({ reservation, payment });
-      window.setTimeout(() => clearReservationFlow(), 0);
     }
   }, []);
 
@@ -40,6 +38,17 @@ export function SuccessPage() {
   }
 
   const { reservation, payment } = state;
+  const isGuest = reservation.userId === null;
+  const invoice: InvoiceReservation = {
+    ...reservation,
+    payment: {
+      status: payment.status === 'paid' ? 'paid' : 'awaiting_verification',
+      amount: payment.amount,
+      uniqueCode: Math.max(0, payment.amount - reservation.total),
+      paidAt: payment.paidAt ?? null,
+      rejectionReason: null,
+    },
+  };
 
   return (
     <section className="success-card">
@@ -66,6 +75,12 @@ export function SuccessPage() {
           <p>Nomor Invoice</p>
           <strong>{reservation.id}</strong>
         </div>
+        {reservation.accessCode ? (
+          <div className="summary-card__header">
+            <p>Kode</p>
+            <strong>{reservation.accessCode}</strong>
+          </div>
+        ) : null}
         <ul className="success-card__services">
           {reservation.items.map((item) => (
             <li key={item.serviceId}>
@@ -82,11 +97,15 @@ export function SuccessPage() {
         <p>Total dibayar: {formatRupiah(payment.amount)}</p>
       </div>
       <div className="summary-card__actions">
-        <Button href="/">Kembali ke Beranda</Button>
+        <Button onClick={() => setIsSaving(true)}>Simpan Invoice</Button>
+        <Button variant="outline" href={isGuest ? '/reservation/check' : '/reservation/history'}>
+          {isGuest ? 'Cek Reservasi' : 'Riwayat Reservasi'}
+        </Button>
         <Button variant="outline" onClick={() => router.push('/reservation')}>
           Buat Reservasi Lagi
         </Button>
       </div>
+      <SaveInvoiceModal reservation={invoice} open={isSaving} onClose={() => setIsSaving(false)} />
     </section>
   );
 }

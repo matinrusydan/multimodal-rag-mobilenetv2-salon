@@ -10,6 +10,8 @@ type UserResponse = {
   type: number;
   permissions: string[];
   roles: Array<{ code: string }>;
+  username?: string | null;
+  phone?: string | null;
 };
 
 type LoginData = {
@@ -19,16 +21,24 @@ type LoginData = {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { email?: string; password?: string };
-    if (!body.email || !body.password) {
+    const body = (await request.json()) as {
+      email?: string;
+      username?: string;
+      password?: string;
+    };
+    if (!(body.email || body.username) || !body.password) {
       return routeError(
-        problem(400, 'Permintaan tidak valid', 'Email dan kata sandi wajib diisi.'),
+        problem(400, 'Permintaan tidak valid', 'Email atau username dan kata sandi wajib diisi.'),
       );
     }
 
     const data = await backendRequest<LoginData>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: body.email, password: body.password }),
+      body: JSON.stringify({
+        email: body.email,
+        username: body.username,
+        password: body.password,
+      }),
     });
 
     const user = mapSessionUser(data.user);

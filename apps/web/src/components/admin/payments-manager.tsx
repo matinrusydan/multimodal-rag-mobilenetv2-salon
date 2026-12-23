@@ -241,6 +241,9 @@ export function PaymentsManager() {
                   {r.customerEmail ? (
                     <div className="text-xs text-gray-500">{r.customerEmail}</div>
                   ) : null}
+                  {r.customerPhone ? (
+                    <div className="text-xs text-gray-500">{r.customerPhone}</div>
+                  ) : null}
                 </div>
               ),
             },

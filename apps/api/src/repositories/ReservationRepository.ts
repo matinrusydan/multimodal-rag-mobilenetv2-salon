@@ -4,7 +4,10 @@ import { BaseRepository } from './BaseRepository';
 export interface ReservationRow {
   id: number;
   code: string;
-  user_id: number;
+  user_id: number | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  access_code: string | null;
   date: string;
   time: string;
   notes: string | null;
@@ -29,22 +32,23 @@ export interface ReservationWithItems {
 }
 
 export class ReservationRepository extends BaseRepository {
-  async countByDate(date: string): Promise<number> {
-    const row = await this.db('reservations')
-      .where('date', date)
-      .count<{ count: string }>('*')
-      .first();
-    return Number(row?.count ?? 0);
-  }
-
   async nextInvoiceCode(date: string): Promise<string> {
-    const seq = (await this.countByDate(date)) + 1;
-    return generateInvoiceNumber(seq, new Date(`${date}T00:00:00`));
+    const day = new Date(`${date}T00:00:00`);
+    const prefix = generateInvoiceNumber(0, day).replace(/0+$/, '');
+    // Highest number, not a row count: deleted rows must not make a number come back.
+    const last = await this.db('reservations')
+      .whereLike('code', `${prefix}%`)
+      .orderByRaw('length(code) desc, code desc')
+      .first('code');
+    return generateInvoiceNumber(Number(last?.code.slice(prefix.length) ?? 0) + 1, day);
   }
 
   async create(input: {
     code: string;
-    user_id: number;
+    user_id: number | null;
+    customer_name?: string;
+    customer_phone?: string;
+    access_code: string;
     date: string;
     time: string;
     notes?: string;
@@ -56,6 +60,9 @@ export class ReservationRepository extends BaseRepository {
         .insert({
           code: input.code,
           user_id: input.user_id,
+          customer_name: input.customer_name ?? null,
+          customer_phone: input.customer_phone ?? null,
+          access_code: input.access_code,
           date: input.date,
           time: input.time,
           notes: input.notes ?? null,
@@ -93,12 +100,32 @@ export class ReservationRepository extends BaseRepository {
     return this.db<ReservationRow>('reservations').where({ code }).first();
   }
 
+  async deleteTestData(userId: number, guestName: string): Promise<number> {
+    return this.db('reservations')
+      .where({ user_id: userId })
+      .orWhere((query) => query.whereNull('user_id').where({ customer_name: guestName }))
+      .del();
+  }
+
+  async findByAccessCode(accessCode: string): Promise<ReservationRow | undefined> {
+    return this.db<ReservationRow>('reservations').where({ access_code: accessCode }).first();
+  }
+
+  async itemsFor(reservationIds: number[]): Promise<ReservationItemRow[]> {
+    return this.db<ReservationItemRow>('reservation_items')
+      .whereIn('reservation_id', reservationIds)
+      .orderBy('id');
+  }
+
   async listByUser(userId: number): Promise<ReservationRow[]> {
     return this.db<ReservationRow>('reservations').where({ user_id: userId }).orderBy('id', 'desc');
   }
 
-  listAll(): Promise<ReservationRow[]> {
-    return this.db<ReservationRow>('reservations').orderBy('id', 'desc');
+  async listAll(): Promise<ReservationRow[]> {
+    return this.db('reservations as r')
+      .leftJoin('users as u', 'u.id', 'r.user_id')
+      .select('r.*', this.db.raw('coalesce(r.customer_name, u.name) as customer_name'))
+      .orderBy('r.id', 'desc');
   }
 
   async updateStatus(id: number, status: string): Promise<ReservationRow | undefined> {

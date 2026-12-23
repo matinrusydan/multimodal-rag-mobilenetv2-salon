@@ -46,6 +46,27 @@ const STATUS_BADGE: Record<
   expired: { label: 'Kedaluwarsa', tone: 'rose' },
 };
 
+/** The code works with or without an account; older reservations only have an invoice number. */
+function paymentKey(reservation: TienReservation) {
+  return reservation.accessCode
+    ? { accessCode: reservation.accessCode }
+    : { reservationId: reservation.id };
+}
+
+async function fetchStatus(reservation: TienReservation): Promise<QrisPaymentState | null> {
+  const { accessCode, id } = reservation;
+  const res = accessCode
+    ? await fetch('/api/reservations/track', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ accessCode }),
+      })
+    : await fetch(`/api/payments/status/${encodeURIComponent(id)}`, { cache: 'no-store' });
+  if (!res.ok) return null;
+  const body = await res.json();
+  return (accessCode ? body?.data?.payment : body?.data) ?? null;
+}
+
 export function PaymentPageContent() {
   const router = useRouter();
   const [reservation, setReservation] = useState<TienReservation | null>(null);
@@ -84,14 +105,14 @@ export function PaymentPageContent() {
   );
 
   const initQris = useCallback(
-    async (reservationId: string) => {
+    async (target: TienReservation) => {
       setLoadingQr(true);
       setError('');
       try {
         const res = await fetch('/api/payments/qris', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ reservationId }),
+          body: JSON.stringify(paymentKey(target)),
         });
         const body = (await res.json().catch(() => null)) as {
           data?: QrisPaymentState;
@@ -117,20 +138,15 @@ export function PaymentPageContent() {
   );
 
   useEffect(() => {
-    if (!reservation?.id) return;
-    void initQris(reservation.id);
-  }, [initQris, reservation?.id]);
+    if (!reservation) return;
+    void initQris(reservation);
+  }, [initQris, reservation]);
 
   const checkStatus = useCallback(
-    async (reservationId: string) => {
+    async (target: TienReservation) => {
       try {
-        const res = await fetch(`/api/payments/status/${encodeURIComponent(reservationId)}`, {
-          cache: 'no-store',
-        });
-        if (!res.ok) return;
-        const body = (await res.json().catch(() => null)) as { data?: QrisPaymentState } | null;
-        if (!body?.data) return;
-        const statusData = body.data;
+        const statusData = await fetchStatus(target);
+        if (!statusData) return;
         setQris((prev) => ({
           ...statusData,
           qrDataUrl: statusData.qrDataUrl ?? prev?.qrDataUrl ?? null,
@@ -146,13 +162,13 @@ export function PaymentPageContent() {
   );
 
   useEffect(() => {
-    if (!reservation?.id) return;
+    if (!reservation) return;
     if (!qris || (qris.status !== 'pending' && qris.status !== 'awaiting_verification')) return;
     const timer = window.setInterval(() => {
-      void checkStatus(reservation.id);
+      void checkStatus(reservation);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [checkStatus, qris, reservation?.id]);
+  }, [checkStatus, qris, reservation]);
 
   if (!reservation) {
     return <LoadingSpinner label="Membaca invoice..." />;
@@ -166,7 +182,7 @@ export function PaymentPageContent() {
       const res = await fetch('/api/payments/confirm', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ reservationId: reservation.id }),
+        body: JSON.stringify(paymentKey(reservation)),
       });
       const body = (await res.json().catch(() => null)) as {
         data?: QrisPaymentState;
@@ -222,7 +238,7 @@ export function PaymentPageContent() {
             <strong>+{qris.uniqueCode}</strong>
           </>
         ) : null}
-        <span>Total Transfer QRIS</span>
+        <span>Total Bayar QRIS</span>
         <strong>{formatRupiah(qris?.payableAmount ?? reservation.total)}</strong>
       </div>
       <PaymentMethod
@@ -259,7 +275,7 @@ export function PaymentPageContent() {
             type="button"
             variant="outline"
             size="lg"
-            onClick={() => void checkStatus(reservation.id)}
+            onClick={() => void checkStatus(reservation)}
           >
             Periksa Status Sekarang
           </Button>

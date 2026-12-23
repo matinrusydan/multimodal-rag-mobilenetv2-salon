@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { paymentService } from '../services/PaymentService';
 import { reservationService } from '../services/ReservationService';
 import { pagedOrArray } from '../utils/pagination';
 import { ok } from '../utils/response';
@@ -8,8 +9,21 @@ export async function create(req: Request, res: Response): Promise<void> {
   ok(res, reservation, 201);
 }
 
+export async function createGuest(req: Request, res: Response): Promise<void> {
+  ok(res, await reservationService.createGuest(req.body), 201);
+}
+
+/** Body, not URL: the code must not end up in access logs or browser history. */
+export async function track(req: Request, res: Response): Promise<void> {
+  const accessCode = String(req.body.accessCode);
+  const reservation = await reservationService.byAccessCode(accessCode);
+  const payment = await paymentService.statusByAccessCode(accessCode);
+  res.set('Cache-Control', 'no-store');
+  ok(res, { reservation, payment });
+}
+
 export async function list(req: Request, res: Response): Promise<void> {
-  const all = await reservationService.list(req.auth);
+  const all = await reservationService.list(req.auth, { mine: req.query.mine === '1' });
   ok(res, pagedOrArray(req, all));
 }
 

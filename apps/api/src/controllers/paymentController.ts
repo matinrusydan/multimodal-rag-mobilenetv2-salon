@@ -20,6 +20,14 @@ export async function confirm(req: Request, res: Response): Promise<void> {
   ok(res, result);
 }
 
+export async function createQrisGuest(req: Request, res: Response): Promise<void> {
+  ok(res, await paymentService.createOrGetQrisByAccessCode(String(req.body.accessCode)));
+}
+
+export async function confirmGuest(req: Request, res: Response): Promise<void> {
+  ok(res, await paymentService.confirmByAccessCode(String(req.body.accessCode)));
+}
+
 export async function verifyAdmin(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const result = await paymentService.verifyByAdmin(req.auth, id);
@@ -61,7 +69,7 @@ export async function qrisWebhookNotification(req: Request, res: Response): Prom
 
 export async function status(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
-  ok(res, await paymentService.status(String(id)));
+  ok(res, await paymentService.status(req.auth, String(id)));
 }
 
 export async function summary(req: Request, res: Response): Promise<void> {

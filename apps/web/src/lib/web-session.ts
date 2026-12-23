@@ -8,6 +8,8 @@ export interface SessionUser {
   type: number;
   permissions: string[];
   roles: string[];
+  username?: string | null;
+  phone?: string | null;
 }
 
 export interface SessionData {
@@ -79,6 +81,8 @@ export function mapSessionUser(user: {
   type: number;
   permissions: string[];
   roles: Array<{ code: string }>;
+  username?: string | null;
+  phone?: string | null;
 }): SessionUser {
   return {
     id: user.id,
@@ -87,5 +91,7 @@ export function mapSessionUser(user: {
     type: user.type,
     permissions: user.permissions,
     roles: user.roles.map((role) => role.code),
+    username: user.username ?? null,
+    phone: user.phone ?? null,
   };
 }
