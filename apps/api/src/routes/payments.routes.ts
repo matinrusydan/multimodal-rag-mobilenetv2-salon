@@ -101,7 +101,14 @@ router.get(
   listAdmin,
 );
 // Summary: bisa diakses admin ber-JWT (Bearer) ATAU brain engine (X-Internal-Token).
-router.get('/summary', requireAuthOrInternal, securityEnforce('payments.read'), summary);
+// Customers hold payments.read for their own bills, so salon revenue also needs reservations.read.
+router.get(
+  '/summary',
+  requireAuthOrInternal,
+  securityEnforce('payments.read'),
+  securityEnforce('reservations.read'),
+  summary,
+);
 router.get(
   '/admin/:id',
   requireAuth,

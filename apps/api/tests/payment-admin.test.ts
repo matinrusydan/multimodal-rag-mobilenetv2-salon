@@ -26,6 +26,18 @@ describe('GET /api/payments (Admin List)', () => {
     expect(res.status).toBe(403);
   });
 
+  it('ringkasan pemasukan hanya untuk staf, bukan customer', async () => {
+    const summary = async (email: string) =>
+      (
+        await request(app)
+          .get('/api/payments/summary')
+          .set('Authorization', `Bearer ${await loginToken(email)}`)
+      ).status;
+    expect(await summary('customer@rag-salon.id')).toBe(403);
+    expect(await summary('staff@rag-salon.id')).toBe(200);
+    expect(await summary('admin@rag-salon.id')).toBe(200);
+  });
+
   it('superadmin dan admin dapat melihat daftar pembayaran terpaginasi', async () => {
     const adminToken = await loginToken('admin@rag-salon.id');
     const res = await request(app)
