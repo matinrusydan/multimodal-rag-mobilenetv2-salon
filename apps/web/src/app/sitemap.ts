@@ -1,12 +1,13 @@
 import type { MetadataRoute } from 'next';
 
-import { getServicesForSitemap } from '@/lib/catalog';
+import { getServices } from '@/lib/catalog';
 import { absoluteUrl } from '@/lib/seo';
 
-export const revalidate = 3600;
+// Built per request: the API is not reachable during the build, which would drop the services.
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const services = await getServicesForSitemap();
+  const services = await getServices();
   const lastModified = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

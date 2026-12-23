@@ -55,11 +55,13 @@ export function ServiceDetail({ service }: ServiceDetailProps) {
           </div>
           <PriceDisplay price={service.price} discountPrice={service.discountPrice} />
           <p>{service.description}</p>
-          <ul className="benefit-list">
-            {service.benefits.map((benefit) => (
-              <li key={benefit}>{benefit}</li>
-            ))}
-          </ul>
+          {service.benefits.length > 0 ? (
+            <ul className="benefit-list">
+              {service.benefits.map((benefit) => (
+                <li key={benefit}>{benefit}</li>
+              ))}
+            </ul>
+          ) : null}
           <Button href="/reservation" size="lg">
             Reservasi Sekarang
           </Button>

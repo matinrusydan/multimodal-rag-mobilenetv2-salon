@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 
 import { JsonLd } from '@/components/seo/json-ld';
 import { ServiceDetail } from '@/components/services/service-detail';
-import { services } from '@/data/services';
 import { getServiceBySlug } from '@/lib/catalog';
 import {
   DEFAULT_OG_IMAGE,
@@ -54,12 +53,6 @@ export async function generateMetadata({ params }: ServiceDetailPageProps): Prom
       ],
     },
   };
-}
-
-export function generateStaticParams() {
-  return services.map((service) => ({
-    slug: service.slug,
-  }));
 }
 
 export const dynamic = 'force-dynamic';

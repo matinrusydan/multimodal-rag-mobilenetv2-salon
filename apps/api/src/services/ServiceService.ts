@@ -13,6 +13,8 @@ function mapService(row: ServiceRow): Service {
     description: row.description ?? '',
     category: row.category ?? undefined,
     image: row.image ?? undefined,
+    benefits: row.benefits,
+    isFeatured: row.is_featured,
   };
 }
 
@@ -95,6 +97,8 @@ export class ServiceService {
     description?: string | null;
     category: string;
     image?: string | null;
+    benefits?: string[];
+    isFeatured?: boolean;
     isActive?: boolean;
   }): Promise<ServiceAdmin> {
     const slug = (input.slug || slugify(input.name)).trim();
@@ -108,6 +112,8 @@ export class ServiceService {
       description: input.description ?? null,
       category: await requireCategory(input.category),
       image: input.image ?? null,
+      benefits: input.benefits ?? [],
+      is_featured: input.isFeatured ?? false,
       is_active: input.isActive ?? true,
     });
     return mapAdmin(row);
@@ -123,6 +129,8 @@ export class ServiceService {
       description?: string | null;
       category?: string;
       image?: string | null;
+      benefits?: string[];
+      isFeatured?: boolean;
       isActive?: boolean;
     },
   ): Promise<ServiceAdmin> {
@@ -140,6 +148,8 @@ export class ServiceService {
       description: input.description,
       category: input.category === undefined ? undefined : await requireCategory(input.category),
       image: input.image,
+      benefits: input.benefits,
+      is_featured: input.isFeatured,
       is_active: input.isActive,
     });
     if (!row) throw new HttpError(404, 'Layanan tidak ditemukan');

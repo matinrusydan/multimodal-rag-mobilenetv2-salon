@@ -57,6 +57,8 @@ export interface ServiceItem {
   description: string;
   category?: string;
   image?: string;
+  benefits?: string[];
+  isFeatured?: boolean;
   isActive: boolean;
 }
 

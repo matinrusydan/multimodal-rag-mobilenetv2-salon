@@ -34,6 +34,24 @@ const createServiceBodySchema = z.object({
       `Kategori maksimal ${SERVICE_FIELD_LIMITS.categoryMax} karakter`,
     ),
   image: z.string().trim().max(255).nullable().optional(),
+  benefits: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, 'Manfaat tidak boleh kosong')
+        .max(
+          SERVICE_FIELD_LIMITS.benefitMax,
+          `Tiap manfaat maksimal ${SERVICE_FIELD_LIMITS.benefitMax} karakter`,
+        ),
+    )
+    .max(
+      SERVICE_FIELD_LIMITS.benefitsMax,
+      `Manfaat maksimal ${SERVICE_FIELD_LIMITS.benefitsMax} poin`,
+    )
+    .refine((list) => new Set(list).size === list.length, 'Ada manfaat yang sama')
+    .optional(),
+  isFeatured: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
 

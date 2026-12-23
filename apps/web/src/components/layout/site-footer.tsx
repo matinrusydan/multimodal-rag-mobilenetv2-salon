@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/brand-logo';
 import { Button } from '@/components/ui/button';
 import { getActiveSocialLinks } from '@/data/salon-info';
-import { services } from '@/data/services';
 import { useSalonInfo } from '@/lib/use-salon-info';
+import { useServiceLinks } from '@/lib/use-service-links';
 import { cn } from '@/lib/utils';
 
 type FooterLink = {
@@ -35,7 +35,7 @@ const socialIcons = {
 
 export function SiteFooter({ className }: SiteFooterProps) {
   const salonInfo = useSalonInfo();
-  const serviceLinks = services.slice(0, 4);
+  const serviceLinks = useServiceLinks(4);
   const activeSocialLinks = getActiveSocialLinks(salonInfo.socialLinks);
 
   return (

@@ -3,6 +3,7 @@ import { up as up08 } from '../src/db/migrations/20261221000008_categories_qris'
 import { up as up04 } from '../src/db/migrations/20260924000004_site_settings';
 import { up as up10 } from '../src/db/migrations/20261223000010_testing_role';
 import { up as up11 } from '../src/db/migrations/20261224000011_user_phone';
+import { up as up12 } from '../src/db/migrations/20261224000012_service_content';
 import { up as up09 } from '../src/db/migrations/20261223000009_guest_reservations';
 import { down, up } from '../src/db/migrations/20260909000001_init';
 import {
@@ -37,6 +38,7 @@ export async function prepareDb(): Promise<void> {
     ALTER TABLE menus
       ADD COLUMN IF NOT EXISTS status varchar(20) NOT NULL DEFAULT 'active';
   `);
+  await up12(db);
   await seedBase(db);
   await seedTree(db);
   await up07(db);

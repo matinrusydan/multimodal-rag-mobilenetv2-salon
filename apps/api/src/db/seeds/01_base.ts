@@ -94,6 +94,13 @@ const SERVICES = [
       'Ritual hair spa khas TIEN SALON dengan pijatan relaksasi kulit kepala, masker rambut bernutrisi, dan finishing lembut untuk mengembalikan kelembapan rambut.',
     category: 'Hair Treatment',
     image: '/images/services/creambath.png',
+    is_featured: true,
+    benefits: [
+      'Melembapkan rambut kering',
+      'Mengurangi rambut kusut',
+      'Relaksasi kulit kepala',
+      'Finishing blow natural',
+    ],
   },
   {
     name: 'Precision Haircut',
@@ -104,6 +111,13 @@ const SERVICES = [
       'Layanan haircut dengan konsultasi singkat, shaping presisi, dan styling akhir agar potongan rambut terasa rapi, ringan, dan mudah diatur.',
     category: 'Haircut',
     image: '/images/services/haircut.png',
+    is_featured: true,
+    benefits: [
+      'Konsultasi bentuk potongan',
+      'Layer dan framing presisi',
+      'Cocok untuk refresh style',
+      'Finishing styling ringan',
+    ],
   },
   {
     name: 'Keratin Smooth Treatment',
@@ -114,6 +128,13 @@ const SERVICES = [
       'Perawatan keratin untuk membantu mengurangi tampilan frizz dan membuat rambut terasa lebih halus tanpa menghilangkan karakter natural rambut.',
     category: 'Smoothing',
     image: '/images/services/smoothing.png',
+    is_featured: true,
+    benefits: [
+      'Mengurangi frizz',
+      'Rambut terasa lebih halus',
+      'Membantu rambut mudah diatur',
+      'Hasil tampak sleek natural',
+    ],
   },
   {
     name: 'Color Gloss Refresh',
@@ -124,6 +145,13 @@ const SERVICES = [
       'Layanan pewarnaan rambut untuk menyegarkan tone, menambah kilau, dan membuat warna rambut terlihat lebih hidup dengan hasil tetap elegan.',
     category: 'Hair Coloring',
     image: '/images/services/coloring.png',
+    is_featured: true,
+    benefits: [
+      'Refresh tone rambut',
+      'Hasil glossy',
+      'Dimensi warna lembut',
+      'Konsultasi shade sebelum treatment',
+    ],
   },
   {
     name: 'Scalp Detox Therapy',
@@ -134,6 +162,13 @@ const SERVICES = [
       'Ritual detox kulit kepala dengan cleansing, massage, dan tonic care untuk membantu rambut terasa lebih ringan dari akar.',
     category: 'Scalp Care',
     image: '/images/services/treatment.png',
+    is_featured: false,
+    benefits: [
+      'Membersihkan buildup',
+      'Kulit kepala terasa segar',
+      'Massage relaksasi',
+      'Cocok sebelum hair treatment',
+    ],
   },
   {
     name: 'Volume Blowout Styling',
@@ -144,6 +179,13 @@ const SERVICES = [
       'Styling rambut dengan blowout natural untuk memberi volume, movement, dan hasil akhir yang rapi tanpa terlihat berlebihan.',
     category: 'Hair Styling',
     image: '/images/services/hairstyle.png',
+    is_featured: false,
+    benefits: [
+      'Volume natural',
+      'Rambut terlihat rapi',
+      'Cocok untuk acara',
+      'Finishing lembut dan ringan',
+    ],
   },
 ];
 

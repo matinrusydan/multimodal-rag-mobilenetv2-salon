@@ -9,6 +9,8 @@ export interface ServiceRow {
   description: string | null;
   category: string | null;
   image: string | null;
+  benefits: string[];
+  is_featured: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -43,6 +45,8 @@ export class ServiceRepository extends BaseRepository {
     description?: string | null;
     category: string;
     image?: string | null;
+    benefits?: string[];
+    is_featured?: boolean;
     is_active?: boolean;
   }): Promise<ServiceRow> {
     const rows = await this.db<ServiceRow>('services').insert(input).returning('*');
@@ -61,6 +65,8 @@ export class ServiceRepository extends BaseRepository {
         | 'description'
         | 'category'
         | 'image'
+        | 'benefits'
+        | 'is_featured'
         | 'is_active'
       >
     >,

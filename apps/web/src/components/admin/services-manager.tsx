@@ -26,6 +26,9 @@ interface FormState {
   durationMin: number;
   description: string;
   image: string;
+  /** One benefit per line. */
+  benefits: string;
+  isFeatured: boolean;
   isActive: boolean;
 }
 
@@ -37,8 +40,15 @@ const EMPTY: FormState = {
   durationMin: 60,
   description: '',
   image: DEFAULT_SERVICE_ICON_PATH,
+  benefits: '',
+  isFeatured: false,
   isActive: true,
 };
+
+export function parseBenefits(text: string): string[] {
+  const lines = text.split('\n').map((line) => line.trim());
+  return [...new Set(lines.filter(Boolean))];
+}
 
 function slugify(text: string): string {
   return text
@@ -113,6 +123,8 @@ export function ServicesManager() {
       durationMin: s.durationMin,
       description: s.description ?? '',
       image: resolveServiceIcon(s.image),
+      benefits: (s.benefits ?? []).join('\n'),
+      isFeatured: s.isFeatured ?? false,
       isActive: s.isActive,
     });
     setOpen(true);
@@ -142,6 +154,7 @@ export function ServicesManager() {
     const trimmedName = form.name.trim();
     const trimmedCategory = form.category.trim();
     const trimmedDescription = form.description.trim();
+    const benefits = parseBenefits(form.benefits);
 
     if (trimmedName.length < 3) {
       setFormError('Nama layanan minimal 3 karakter.');
@@ -159,6 +172,17 @@ export function ServicesManager() {
       setFormError(`Deskripsi layanan maksimal ${SERVICE_FIELD_LIMITS.descriptionMax} karakter.`);
       return;
     }
+    if (benefits.length > SERVICE_FIELD_LIMITS.benefitsMax) {
+      setFormError(`Manfaat layanan maksimal ${SERVICE_FIELD_LIMITS.benefitsMax} baris.`);
+      return;
+    }
+    const longBenefit = benefits.find((item) => item.length > SERVICE_FIELD_LIMITS.benefitMax);
+    if (longBenefit) {
+      setFormError(
+        `Tiap manfaat maksimal ${SERVICE_FIELD_LIMITS.benefitMax} karakter. Persingkat: "${longBenefit.slice(0, 40)}..."`,
+      );
+      return;
+    }
 
     setSaving(true);
     setFormError('');
@@ -172,6 +196,8 @@ export function ServicesManager() {
         durationMin: form.durationMin,
         description: trimmedDescription || null,
         image: resolveServiceIcon(form.image),
+        benefits,
+        isFeatured: form.isFeatured,
         isActive: form.isActive,
       };
       if (editingId === null) {
@@ -381,6 +407,15 @@ export function ServicesManager() {
               offLabel="Nonaktif"
             />
           </div>
+          <div className="admin-form__field">
+            <span>Unggulan (tampil lebih dulu di beranda)</span>
+            <Switch
+              checked={form.isFeatured}
+              onCheckedChange={(c) => setForm({ ...form, isFeatured: c })}
+              onLabel="Ya"
+              offLabel="Tidak"
+            />
+          </div>
           <div className="admin-form__field admin-form__field--full">
             <span>Ikon Layanan</span>
             <ServiceIconPicker
@@ -398,6 +433,18 @@ export function ServicesManager() {
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder="Deskripsi singkat layanan (maks. 160 karakter)"
+            />
+          </label>
+          <label className="admin-form__field admin-form__field--full">
+            <span>
+              Manfaat Layanan, satu baris satu poin ({parseBenefits(form.benefits).length}/
+              {SERVICE_FIELD_LIMITS.benefitsMax})
+            </span>
+            <textarea
+              rows={5}
+              value={form.benefits}
+              onChange={(e) => setForm({ ...form, benefits: e.target.value })}
+              placeholder={'Konsultasi bentuk potongan\nFinishing styling ringan'}
             />
           </label>
         </div>

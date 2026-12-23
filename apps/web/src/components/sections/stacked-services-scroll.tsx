@@ -1,6 +1,6 @@
 'use client';
 
-import { type Service, getFeaturedServices } from '@/data/services';
+import type { Service } from '@/data/services';
 import { formatRupiah } from '@/lib/format';
 import { resolveServiceIcon } from '@/lib/service-icons';
 import { type MotionValue, motion, useScroll, useTransform } from 'framer-motion';
@@ -298,7 +298,7 @@ function StackedServicesScrollJsFallback({
   );
 }
 
-export function StackedServicesScroll({ services }: { services?: Service[] }) {
+export function StackedServicesScroll({ services }: { services: Service[] }) {
   const morphBlockRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
   const morphSentinelRef = useRef<HTMLDivElement>(null);
@@ -307,10 +307,9 @@ export function StackedServicesScroll({ services }: { services?: Service[] }) {
   const [useJsFallback, setUseJsFallback] = useState(false);
 
   const featuredServices = useMemo(() => {
-    const source = services && services.length > 0 ? services : getFeaturedServices();
     const featured: Service[] = [];
     const others: Service[] = [];
-    for (const item of source) {
+    for (const item of services) {
       if (item.isFeatured) {
         featured.push(item);
       } else {
@@ -386,37 +385,7 @@ export function StackedServicesScroll({ services }: { services?: Service[] }) {
 
   const handleReservasi = useCallback(
     (service: Service) => {
-      if (typeof window === 'undefined') return;
-
-      const reservationData = {
-        customerName: '',
-        email: '',
-        phone: '',
-        serviceId: service.id,
-        serviceName: service.name,
-        servicePrice: service.discountPrice || service.price,
-        date: '',
-        time: '',
-        notes: '',
-        invoiceNumber: `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,
-      };
-
-      sessionStorage.setItem('tien_reservation', JSON.stringify(reservationData));
-
-      const authDataStr = sessionStorage.getItem('tien_auth');
-      if (authDataStr) {
-        try {
-          const auth = JSON.parse(authDataStr) as { isLoggedIn?: boolean };
-          if (auth.isLoggedIn) {
-            router.push('/reservation');
-            return;
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      router.push('/auth');
+      router.push(`/reservation?service=${encodeURIComponent(service.slug)}`);
     },
     [router],
   );

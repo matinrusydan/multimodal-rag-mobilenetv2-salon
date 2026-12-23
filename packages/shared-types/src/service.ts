@@ -5,6 +5,8 @@ export const SERVICE_FIELD_LIMITS = {
   nameMax: 36,
   categoryMax: 24,
   descriptionMax: 160,
+  benefitMax: 60,
+  benefitsMax: 8,
 } as const;
 
 export const ServiceSchema = z.object({
@@ -16,6 +18,8 @@ export const ServiceSchema = z.object({
   description: z.string(),
   category: z.string().optional(),
   image: z.string().optional(),
+  benefits: z.array(z.string()).optional(),
+  isFeatured: z.boolean().optional(),
 });
 export type Service = z.infer<typeof ServiceSchema>;
 
