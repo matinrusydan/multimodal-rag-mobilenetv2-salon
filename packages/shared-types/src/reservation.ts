@@ -24,7 +24,7 @@ export const CreateGuestReservationRequestSchema = CreateReservationRequestSchem
   name: CustomerNameSchema,
   phone: PhoneSchema,
   date: z.string().date('Tanggal tidak valid'),
-  time: z.string().regex(/^(0[89]|1\d):00$/, 'Jam di luar jam operasional'),
+  time: z.string().regex(/^(0[6-9]|1\d|2[01]):00$/, 'Jam di luar jam operasional'),
 });
 export type CreateGuestReservationRequest = z.infer<typeof CreateGuestReservationRequestSchema>;
 
