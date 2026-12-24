@@ -3,12 +3,15 @@ import { notFound } from 'next/navigation';
 
 import { JsonLd } from '@/components/seo/json-ld';
 import { ServiceDetail } from '@/components/services/service-detail';
-import { getServiceBySlug } from '@/lib/catalog';
+import { getServiceBySlug, getServices } from '@/lib/catalog';
+import { getSalonInfo } from '@/lib/salon-info';
 import {
   DEFAULT_OG_IMAGE,
   buildBreadcrumbJsonLd,
+  buildHairSalonJsonLd,
+  buildServiceDescription,
   buildServiceJsonLd,
-  trimMetaDescription,
+  buildServiceTitle,
 } from '@/lib/seo';
 
 type ServiceDetailPageProps = {
@@ -31,16 +34,17 @@ export async function generateMetadata({ params }: ServiceDetailPageProps): Prom
     };
   }
 
-  const description = trimMetaDescription(service.shortDescription || service.description);
+  const title = buildServiceTitle(service);
+  const description = buildServiceDescription(service);
 
   return {
-    title: service.name,
+    title,
     description,
     alternates: {
       canonical: `/services/${service.slug}`,
     },
     openGraph: {
-      title: `${service.name} | TIEN SALON`,
+      title: `${title} | TIEN SALON`,
       description,
       url: `/services/${service.slug}`,
       images: [
@@ -65,12 +69,16 @@ export default async function ServiceDetailPage({ params }: ServiceDetailPagePro
     notFound();
   }
 
+  const [salonInfo, services] = await Promise.all([getSalonInfo(), getServices()]);
+  const others = services.filter((item) => item.slug !== service.slug);
+
   return (
     <main className="site-section">
       <JsonLd
         data={{
           '@context': 'https://schema.org',
           '@graph': [
+            buildHairSalonJsonLd(salonInfo),
             buildServiceJsonLd(service),
             buildBreadcrumbJsonLd([
               { name: 'Beranda', path: '/' },
@@ -80,7 +88,7 @@ export default async function ServiceDetailPage({ params }: ServiceDetailPagePro
           ],
         }}
       />
-      <ServiceDetail service={service} />
+      <ServiceDetail service={service} salonInfo={salonInfo} others={others} />
     </main>
   );
 }

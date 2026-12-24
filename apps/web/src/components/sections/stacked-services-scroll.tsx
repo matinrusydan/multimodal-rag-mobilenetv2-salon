@@ -42,7 +42,7 @@ const CardDeckButton = memo(function CardDeckButton({
           {service.category}
         </span>
         <span className="text-[9px] text-[#4A1525]/75 bg-white/20 px-2 py-0.5 rounded-full font-bold">
-          {service.durationMinutes} Min
+          {service.durationMinutes} menit
         </span>
       </div>
 

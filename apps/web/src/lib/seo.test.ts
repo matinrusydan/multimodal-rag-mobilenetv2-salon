@@ -4,8 +4,11 @@ import { salonInfo } from '@/data/salon-info';
 import { services } from '@/data/services';
 import {
   DEFAULT_PRODUCTION_URL,
+  buildCatalogDescription,
   buildHairSalonJsonLd,
+  buildServiceDescription,
   buildServiceJsonLd,
+  buildServiceTitle,
   filterValidSameAs,
   getSiteUrl,
   parseGeoFromEmbedUrl,
@@ -94,7 +97,24 @@ describe('seo helpers', () => {
         isActive: false,
       },
     ]);
-    expect(filtered).toEqual(['https://instagram.com/tiensalon.id', 'https://wa.me/6281321661545']);
+    expect(filtered).toEqual(['https://instagram.com/tiensalon.id']);
+  });
+
+  it('judul dan deskripsi layanan memuat istilah pencarian, lokasi, dan harga dari database', () => {
+    const service = {
+      ...services[0],
+      name: 'Potong Baru',
+      category: 'Haircut',
+      price: 40000,
+      discountPrice: undefined,
+    };
+    expect(buildServiceTitle(service)).toBe('Potong Baru, Potong Rambut di Rajapolah');
+    expect(buildServiceTitle({ ...service, category: 'Nail Art' })).toContain('Nail Art');
+    expect(buildServiceDescription(service)).toContain('Rajapolah, Tasikmalaya: Rp40.000');
+    expect(buildCatalogDescription([service, service])).toBe(
+      'Harga dan durasi layanan salon rambut di Rajapolah, Tasikmalaya: potong rambut.',
+    );
+    expect(buildCatalogDescription([])).not.toContain(':');
   });
 
   it('membangun JSON-LD HairSalon dan Service terverifikasi tanpa aggregateRating palsu', () => {
@@ -109,9 +129,11 @@ describe('seo helpers', () => {
     ]);
     expect(hairSalon.address).toMatchObject({
       '@type': 'PostalAddress',
+      streetAddress: 'Jl. Raya Rajapolah',
       postalCode: '46155',
       addressCountry: 'ID',
     });
+    expect(hairSalon.telephone).toBe('+6281321661545');
     expect(hairSalon.openingHoursSpecification).toHaveLength(2);
     expect(hairSalon.aggregateRating).toBeUndefined();
     expect(hairSalon.review).toBeUndefined();

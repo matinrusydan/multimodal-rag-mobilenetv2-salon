@@ -10,7 +10,7 @@ import { AuthForm, type AuthMode } from '@/components/auth/auth-form';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useAuth } from '@/lib/use-auth';
 
-const IMAGE_SRC = '/images/auth/auth-illustration.jpg';
+const IMAGE_SRC = '/images/auth/auth-illustration.webp';
 
 const MORPH_TRANSITION = { type: 'spring' as const, stiffness: 200, damping: 26, mass: 0.7 };
 

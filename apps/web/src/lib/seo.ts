@@ -51,6 +51,43 @@ export function absoluteUrl(path: string): string {
   return `${getSiteUrl()}${cleanPath}`;
 }
 
+/** What people type into Google for each catalog category. Unknown categories use their own name. */
+const SEARCH_TERMS: Record<string, string> = {
+  haircut: 'Potong Rambut',
+  smoothing: 'Smoothing Rambut',
+  'hair coloring': 'Cat Rambut',
+  'hair treatment': 'Perawatan Rambut',
+  'scalp care': 'Perawatan Kulit Kepala',
+  'hair styling': 'Blow & Styling Rambut',
+  perming: 'Keriting Rambut',
+};
+
+export function serviceSearchTerm(category: string): string {
+  return SEARCH_TERMS[category.trim().toLowerCase()] ?? category.trim();
+}
+
+export function buildServiceTitle(service: Service): string {
+  return `${service.name}, ${serviceSearchTerm(service.category)} di Rajapolah`;
+}
+
+export function buildServiceDescription(service: Service): string {
+  const price = new Intl.NumberFormat('id-ID').format(service.discountPrice ?? service.price);
+  const facts = `${service.name} di TIEN SALON Rajapolah, Tasikmalaya: Rp${price}, sekitar ${service.durationMinutes} menit.`;
+  return trimMetaDescription(`${facts} ${service.shortDescription || service.description}`, 155);
+}
+
+/** Lists only what the salon offers right now, so deleted services never stay in the snippet. */
+export function buildCatalogDescription(services: ReadonlyArray<Service>): string {
+  const terms = [
+    ...new Set(services.map((item) => serviceSearchTerm(item.category).toLowerCase())),
+  ];
+  const offer = terms.length > 0 ? `: ${terms.join(', ')}` : '';
+  return trimMetaDescription(
+    `Harga dan durasi layanan salon rambut di Rajapolah, Tasikmalaya${offer}.`,
+    155,
+  );
+}
+
 export function trimMetaDescription(text: string, maxLength = 135): string {
   const normalized = text.replace(/\s+/g, ' ').trim();
   if (normalized.length <= maxLength) {
@@ -164,6 +201,9 @@ export function filterValidSameAs(links: ReadonlyArray<SocialLink>): string[] {
         continue;
       }
       const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+      if (host === 'wa.me' || host === 'api.whatsapp.com') {
+        continue;
+      }
       const pathIsEmpty = parsed.pathname === '/' || parsed.pathname === '';
       if (GENERIC_SOCIAL_HOSTS.has(host) && pathIsEmpty && !parsed.search && !parsed.hash) {
         continue;
@@ -196,14 +236,16 @@ export function buildHairSalonJsonLd(
       'Layanan perawatan rambut profesional, konsultasi profil rambut AI, dan reservasi online TIEN SALON.',
     image: absoluteUrl(DEFAULT_OG_IMAGE),
     logo: absoluteUrl('/icons/icon-512.png'),
-    ...(salonInfo.phone ? { telephone: salonInfo.phone } : {}),
+    ...(salonInfo.phone
+      ? { telephone: `+${salonInfo.phone.replace(/\D/g, '').replace(/^0/, '62')}` }
+      : {}),
     ...(salonInfo.email ? { email: salonInfo.email } : {}),
     ...(salonInfo.address
       ? {
           address: {
             '@type': 'PostalAddress',
-            streetAddress: salonInfo.address,
-            addressLocality: 'Tasikmalaya',
+            streetAddress: salonInfo.address.split(',')[0].trim(),
+            addressLocality: 'Rajapolah, Kabupaten Tasikmalaya',
             addressRegion: 'Jawa Barat',
             postalCode,
             addressCountry: 'ID',

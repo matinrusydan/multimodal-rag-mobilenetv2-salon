@@ -2,6 +2,7 @@ import type { Service as ApiService } from '@rag-salon/shared-types';
 
 import type { Service } from '@/data/services';
 import { backendRequest } from '@/lib/backend';
+import { cache } from 'react';
 
 const PALETTE = ['#E8B4B8', '#A3B899', '#C9B3A8', '#B3A8C9', '#A2B9BC', '#B5838D'];
 
@@ -31,10 +32,10 @@ export async function getServices(): Promise<Service[]> {
   }
 }
 
-export async function getPublicCatalog(): Promise<{
-  services: Service[];
-  categories: string[];
-} | null> {
+type PublicCatalog = { services: Service[]; categories: string[] };
+
+/** Cached per request, so the page and its metadata share one call. */
+export const getPublicCatalog = cache(async (): Promise<PublicCatalog | null> => {
   try {
     const [items, categories] = await Promise.all([
       backendRequest<ApiService[]>('/services', { timeoutMs: 10000 }),
@@ -44,7 +45,7 @@ export async function getPublicCatalog(): Promise<{
   } catch {
     return null;
   }
-}
+});
 
 /** Undefined only when the service does not exist. An outage throws, so it is not shown as a 404. */
 export async function getServiceBySlug(slug: string): Promise<Service | undefined> {

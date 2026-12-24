@@ -5,14 +5,19 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PriceDisplay } from '@/components/ui/price-display';
+import type { SalonInfo } from '@/data/salon-info';
 import type { Service } from '@/data/services';
+import { formatRupiah } from '@/lib/format';
+import { serviceSearchTerm } from '@/lib/seo';
 import { resolveServiceIcon } from '@/lib/service-icons';
 
 type ServiceDetailProps = {
   service?: Service;
+  salonInfo?: SalonInfo;
+  others?: Service[];
 };
 
-export function ServiceDetail({ service }: ServiceDetailProps) {
+export function ServiceDetail({ service, salonInfo, others = [] }: ServiceDetailProps) {
   if (!service) {
     return (
       <div className="site-container service-detail__empty">
@@ -62,11 +67,61 @@ export function ServiceDetail({ service }: ServiceDetailProps) {
               ))}
             </ul>
           ) : null}
-          <Button href="/reservation" size="lg">
+          <Button href={`/reservation?service=${service.slug}`} size="lg">
             Reservasi Sekarang
           </Button>
         </div>
       </div>
+      {salonInfo ? (
+        <section className="service-visit" aria-labelledby="service-visit-heading">
+          <h2 id="service-visit-heading">
+            {serviceSearchTerm(service.category)} di Rajapolah, Tasikmalaya
+          </h2>
+          <p>
+            {service.name} dikerjakan di {salonInfo.name}, sekitar {service.durationMinutes} menit.
+            Kamu bisa memilih tanggal dan jam secara online, tanpa harus membuat akun.
+          </p>
+          <dl>
+            <div>
+              <dt>Alamat</dt>
+              <dd>
+                <a href={salonInfo.mapUrl} target="_blank" rel="noopener noreferrer">
+                  {salonInfo.address}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt>Jam buka</dt>
+              <dd>
+                {salonInfo.operatingHours.map((item) => (
+                  <span key={item.days}>
+                    {item.days}, {item.hours}
+                  </span>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt>Telepon</dt>
+              <dd>
+                <a href={`tel:${salonInfo.phone.replace(/[^\d+]/g, '')}`}>{salonInfo.phone}</a>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
+      {others.length > 0 ? (
+        <nav className="service-others" aria-labelledby="service-others-heading">
+          <h2 id="service-others-heading">Layanan lainnya</h2>
+          <ul>
+            {others.map((item) => (
+              <li key={item.id}>
+                <Link href={`/services/${item.slug}`}>{item.name}</Link>
+                <span>{formatRupiah(item.discountPrice ?? item.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
     </article>
   );
 }

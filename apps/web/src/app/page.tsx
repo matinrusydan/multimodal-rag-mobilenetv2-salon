@@ -15,17 +15,17 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'TIEN SALON — Salon Rambut Rajapolah, Tasikmalaya & Konsultasi AI',
+    absolute: 'Salon Rambut di Rajapolah, Tasikmalaya | TIEN SALON',
   },
   description:
-    'Salon perawatan rambut profesional di Rajapolah, Tasikmalaya: hair spa, haircut, keratin smoothing, konsultasi AI, & reservasi online.',
+    'Salon rambut di Rajapolah, Tasikmalaya. Lihat harga potong rambut, smoothing, cat rambut, dan hair spa, lalu atur jadwalmu secara online.',
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: 'TIEN SALON — Salon Rambut Rajapolah, Tasikmalaya & Konsultasi AI',
+    title: 'Salon Rambut di Rajapolah, Tasikmalaya | TIEN SALON',
     description:
-      'Salon perawatan rambut profesional di Rajapolah, Tasikmalaya: hair spa, haircut, keratin smoothing, konsultasi AI, & reservasi online.',
+      'Salon rambut di Rajapolah, Tasikmalaya. Lihat harga potong rambut, smoothing, cat rambut, dan hair spa, lalu atur jadwalmu secara online.',
     url: '/',
     images: [
       {

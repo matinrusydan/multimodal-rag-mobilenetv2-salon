@@ -26,7 +26,7 @@ export interface SalonInfo {
 
 export const salonInfo: SalonInfo = {
   name: 'TIEN SALON',
-  tagline: 'Hair care reservation experience for modern salon rituals.',
+  tagline: 'Perawatan rambut dengan harga yang jelas dan jadwal yang bisa kamu pilih sendiri.',
   address:
     'Jl. Raya Rajapolah, Pukes, Rajapolah, Kec. Rajapolah, Kab. Tasikmalaya, Jawa Barat 46155',
   phone: '+62 813-2166-1545',
@@ -55,6 +55,7 @@ export const salonInfo: SalonInfo = {
   ],
 };
 
+const LEGACY_PLACEHOLDER_TAGLINE = 'Hair care reservation experience for modern salon rituals.';
 const LEGACY_PLACEHOLDER_PHONE = '+62 812-3456-7890';
 const LEGACY_PLACEHOLDER_EMAIL = 'hello@tiensalon.com';
 const LEGACY_PLACEHOLDER_ADDRESSES = new Set([
@@ -111,7 +112,10 @@ export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
 
   return {
     name: site.name || salonInfo.name,
-    tagline: site.tagline || salonInfo.tagline,
+    tagline:
+      !site.tagline || site.tagline.trim() === LEGACY_PLACEHOLDER_TAGLINE
+        ? salonInfo.tagline
+        : site.tagline,
     address,
     phone,
     email,

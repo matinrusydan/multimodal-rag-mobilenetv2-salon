@@ -5,30 +5,36 @@ import { ServiceGrid } from '@/components/services/service-grid';
 import Link from 'next/link';
 import './catalog.css';
 import { getPublicCatalog } from '@/lib/catalog';
-import { DEFAULT_OG_IMAGE, absoluteUrl, buildBreadcrumbJsonLd } from '@/lib/seo';
+import {
+  DEFAULT_OG_IMAGE,
+  absoluteUrl,
+  buildBreadcrumbJsonLd,
+  buildCatalogDescription,
+} from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Layanan Salon Rambut Rajapolah, Tasikmalaya',
-  description:
-    'Daftar layanan salon rambut TIEN SALON Rajapolah, Tasikmalaya: hair spa, potong rambut, smoothing keratin, coloring, & scalp detox.',
-  alternates: {
-    canonical: '/services',
-  },
-  openGraph: {
-    title: 'Layanan Salon Rambut Rajapolah, Tasikmalaya | TIEN SALON',
-    description:
-      'Daftar layanan salon rambut TIEN SALON Rajapolah, Tasikmalaya: hair spa, potong rambut, smoothing keratin, coloring, & scalp detox.',
-    url: '/services',
-    images: [
-      {
-        url: DEFAULT_OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: 'Katalog Layanan Rambut TIEN SALON',
-      },
-    ],
-  },
-};
+const TITLE = 'Harga Layanan Salon Rambut di Rajapolah, Tasikmalaya';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const description = buildCatalogDescription((await getPublicCatalog())?.services ?? []);
+  return {
+    title: TITLE,
+    description,
+    alternates: { canonical: '/services' },
+    openGraph: {
+      title: `${TITLE} | TIEN SALON`,
+      description,
+      url: '/services',
+      images: [
+        {
+          url: DEFAULT_OG_IMAGE,
+          width: 1200,
+          height: 630,
+          alt: 'Katalog Layanan Rambut TIEN SALON',
+        },
+      ],
+    },
+  };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +77,10 @@ export default async function ServicesPage() {
             <h1>
               Layanan <em>rambut</em>
             </h1>
-            <p>Cek harga dan durasi tiap perawatan sebelum memilih jadwal.</p>
+            <p>
+              Cek harga dan durasi tiap perawatan di TIEN SALON Rajapolah, Tasikmalaya, sebelum
+              memilih jadwal.
+            </p>
             <Link href="/consult">Konsultasi rambut →</Link>
           </div>
         </div>

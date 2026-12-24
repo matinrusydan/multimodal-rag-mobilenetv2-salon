@@ -1320,6 +1320,72 @@
     color: var(--salon-magenta);
   }
 
+  .service-visit,
+  .service-others {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(1.5rem, 4vw, 3rem);
+    padding-top: clamp(1.5rem, 4vw, 2.5rem);
+    border-top: 1px solid rgba(234, 212, 223, 0.9);
+  }
+
+  .service-visit h2,
+  .service-others h2 {
+    color: var(--salon-ink);
+    font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+    line-height: 1.15;
+  }
+
+  .service-visit p {
+    max-width: 65ch;
+    color: var(--salon-muted);
+    line-height: 1.7;
+  }
+
+  .service-visit dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1.25rem 2rem;
+  }
+
+  .service-visit dt {
+    color: var(--salon-muted);
+    font-size: 0.875rem;
+  }
+
+  .service-visit dd {
+    margin: 0.25rem 0 0;
+    color: var(--salon-ink);
+    line-height: 1.6;
+  }
+
+  .service-visit dd span {
+    display: block;
+  }
+
+  .service-visit dd a,
+  .service-others a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .service-others ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .service-others li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(234, 212, 223, 0.9);
+  }
+
   .service-check-list {
     display: grid;
     gap: 0.7rem;

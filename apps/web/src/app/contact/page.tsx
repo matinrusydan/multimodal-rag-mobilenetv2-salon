@@ -18,14 +18,14 @@ import {
 export const metadata: Metadata = {
   title: 'Lokasi & Kontak Salon Rajapolah, Tasikmalaya',
   description:
-    'Alamat TIEN SALON di Jl. Raya Rajapolah, Tasikmalaya 46155, jam buka harian 07.00–20.00, peta Google Maps, & reservasi WhatsApp.',
+    'Alamat TIEN SALON di Jl. Raya Rajapolah, Tasikmalaya 46155, lengkap dengan jam buka, peta Google Maps, dan nomor WhatsApp.',
   alternates: {
     canonical: '/contact',
   },
   openGraph: {
     title: 'Lokasi & Kontak Salon Rajapolah, Tasikmalaya | TIEN SALON',
     description:
-      'Alamat TIEN SALON di Jl. Raya Rajapolah, Tasikmalaya 46155, jam buka harian 07.00–20.00, peta Google Maps, & reservasi WhatsApp.',
+      'Alamat TIEN SALON di Jl. Raya Rajapolah, Tasikmalaya 46155, lengkap dengan jam buka, peta Google Maps, dan nomor WhatsApp.',
     url: '/contact',
     images: [
       {

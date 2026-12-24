@@ -4,7 +4,7 @@
   padding-bottom: 64px;
 }
 .catalog-hero {
-  background: #fff3f5 url('/images/auth/auth-illustration.jpg') no-repeat calc(50% + 345px)
+  background: #fff3f5 url('/images/auth/auth-illustration.webp') no-repeat calc(50% + 345px)
     40%/420px auto;
   position: relative;
   isolation: isolate;

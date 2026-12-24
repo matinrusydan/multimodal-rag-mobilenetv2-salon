@@ -27,11 +27,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: SITE_NAME,
   title: {
-    default: 'TIEN SALON — Salon Rambut Rajapolah, Tasikmalaya & Konsultasi AI',
+    default: 'Salon Rambut di Rajapolah, Tasikmalaya | TIEN SALON',
     template: '%s | TIEN SALON',
   },
   description:
-    'Salon perawatan rambut profesional di Rajapolah, Tasikmalaya: hair spa, haircut, keratin smoothing, konsultasi AI, & reservasi online.',
+    'Salon rambut di Rajapolah, Tasikmalaya. Lihat harga potong rambut, smoothing, cat rambut, dan hair spa, lalu atur jadwalmu secara online.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

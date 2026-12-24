@@ -4,11 +4,12 @@ import { ReservationForm } from '@/components/reservation/reservation-form';
 import { Section } from '@/components/ui/section';
 
 export const metadata: Metadata = {
-  title: 'Reservasi',
-  description: 'Atur jadwal perawatan rambut dan pilih layanan TIEN SALON secara daring.',
-  robots: {
-    index: false,
-    follow: false,
+  title: 'Reservasi Salon Rambut Online di Rajapolah',
+  description:
+    'Reservasi TIEN SALON Rajapolah, Tasikmalaya secara online. Pilih layanan, tanggal, dan jam, lalu bayar lewat QRIS. Tidak perlu membuat akun.',
+  // Links such as /reservation?service=slug all point Google to this one address.
+  alternates: {
+    canonical: '/reservation',
   },
 };
 

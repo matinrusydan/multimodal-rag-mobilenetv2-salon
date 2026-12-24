@@ -84,7 +84,7 @@
 .review-intro {
   background:
     linear-gradient(90deg, #fff1f4 15%, #fff1f4fa 60%, #fff1f415 99%),
-    url('/images/auth/auth-illustration.jpg') right 48% / 60% auto no-repeat;
+    url('/images/auth/auth-illustration.webp') right 48% / 60% auto no-repeat;
   padding: 28px var(--pad) 23px;
 }
 .review-intro h3 {
