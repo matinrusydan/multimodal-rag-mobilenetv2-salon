@@ -47,7 +47,7 @@ export const salonInfo: SalonInfo = {
   ],
   stats: [
     { label: 'Pelanggan Puas', value: '500+' },
-    { label: 'Tahun Pengalaman', value: '5' },
+    { label: 'Tahun Pengalaman', value: '10+' },
     { label: 'Layanan', value: '20+' },
   ],
 };
@@ -78,6 +78,11 @@ function isLegacyOperatingHours(items?: SalonInfo['operatingHours']): boolean {
     normalizeScheduleText(items[1].days) === 'sabtu-minggu' &&
     normalizeScheduleText(items[1].hours) === '09.00-18.00'
   );
+}
+
+/** The seeded figures were placeholders, and the admin form has no field to correct them. */
+function isLegacyStats(items: SalonInfo['stats']): boolean {
+  return items.map((item) => item.value).join('|') === '500+|5|20+';
 }
 
 export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
@@ -120,7 +125,10 @@ export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
     mapEmbedUrl: site.mapEmbedUrl || salonInfo.mapEmbedUrl,
     operatingHours,
     socialLinks: normalizeSocialLinks(site.socialLinks),
-    stats: site.stats && site.stats.length > 0 ? site.stats : salonInfo.stats,
+    stats:
+      site.stats && site.stats.length > 0 && !isLegacyStats(site.stats)
+        ? site.stats
+        : salonInfo.stats,
   };
 }
 

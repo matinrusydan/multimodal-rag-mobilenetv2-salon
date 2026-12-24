@@ -67,4 +67,14 @@ describe('socialLinks isActive helpers', () => {
     expect(fromCustom.operatingHours).toEqual([{ days: 'Senin-Sabtu', hours: '09.00-21.00' }]);
     expect(salonInfo.phone).toBe('+62 813-2166-1545');
   });
+
+  it('mengganti angka bawaan lama, tetapi menghormati angka yang diatur sendiri', () => {
+    const stats = (value: string) => [
+      { label: 'Pelanggan Puas', value: '500+' },
+      { label: 'Tahun Pengalaman', value },
+      { label: 'Layanan', value: '20+' },
+    ];
+    expect(mergeSalonInfo({ stats: stats('5') }).stats[1].value).toBe('10+');
+    expect(mergeSalonInfo({ stats: stats('12') }).stats[1].value).toBe('12');
+  });
 });
