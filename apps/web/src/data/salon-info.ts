@@ -33,10 +33,7 @@ export const salonInfo: SalonInfo = {
   email: 'hello@tiensalon.my.id',
   mapUrl: 'https://maps.app.goo.gl/ZwnCSDhwy8rb2Z92A',
   mapEmbedUrl: 'https://www.google.com/maps?q=-7.2257772,108.1898656&z=17&output=embed',
-  operatingHours: [
-    { days: 'Senin-Rabu & Jumat-Minggu', hours: '07.00-20.00' },
-    { days: 'Kamis', hours: '07.00-18.00' },
-  ],
+  operatingHours: [{ days: 'Setiap hari', hours: '06.00-22.00' }],
   socialLinks: [
     { platform: 'Instagram', url: 'https://instagram.com', icon: 'Instagram', isActive: false },
     { platform: 'Facebook', url: 'https://facebook.com', icon: 'Facebook', isActive: false },

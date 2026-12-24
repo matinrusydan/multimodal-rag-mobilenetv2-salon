@@ -50,10 +50,7 @@ describe('socialLinks isActive helpers', () => {
     expect(fromLegacy.address).toContain('46155');
     expect(fromLegacy.phone).toBe('+62 813-2166-1545');
     expect(fromLegacy.email).toBe('hello@tiensalon.my.id');
-    expect(fromLegacy.operatingHours).toEqual([
-      { days: 'Senin-Rabu & Jumat-Minggu', hours: '07.00-20.00' },
-      { days: 'Kamis', hours: '07.00-18.00' },
-    ]);
+    expect(fromLegacy.operatingHours).toEqual([{ days: 'Setiap hari', hours: '06.00-22.00' }]);
     expect(getActiveSocialLinks(fromLegacy.socialLinks).map((item) => item.platform)).toEqual([
       'WhatsApp',
     ]);

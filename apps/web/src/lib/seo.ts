@@ -122,6 +122,9 @@ function expandIndonesianDays(daysLabel: string): string[] {
     .toLowerCase()
     .replace(/[\u2013\u2014]/g, '-')
     .trim();
+  if (clean === 'setiap hari') {
+    return DAY_ORDER.map((day) => DAY_MAP[day]);
+  }
   const mapped: string[] = [];
   const pushDay = (day: string) => {
     if (!mapped.includes(day)) {

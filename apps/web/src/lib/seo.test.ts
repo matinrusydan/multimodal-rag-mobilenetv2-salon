@@ -58,7 +58,15 @@ describe('seo helpers', () => {
   });
 
   it('mengonversi jam operasional berbahasa Indonesia (termasuk rentang majemuk) ke OpeningHoursSpecification', () => {
-    const specs = parseOpeningHours(salonInfo.operatingHours);
+    expect(parseOpeningHours(salonInfo.operatingHours)).toEqual([
+      expect.objectContaining({ opens: '06:00', closes: '22:00' }),
+    ]);
+    expect(parseOpeningHours(salonInfo.operatingHours)[0].dayOfWeek).toHaveLength(7);
+
+    const specs = parseOpeningHours([
+      { days: 'Senin-Rabu & Jumat-Minggu', hours: '07.00-20.00' },
+      { days: 'Kamis', hours: '07.00-18.00' },
+    ]);
     expect(specs).toEqual([
       {
         '@type': 'OpeningHoursSpecification',
@@ -134,7 +142,7 @@ describe('seo helpers', () => {
       addressCountry: 'ID',
     });
     expect(hairSalon.telephone).toBe('+6281321661545');
-    expect(hairSalon.openingHoursSpecification).toHaveLength(2);
+    expect(hairSalon.openingHoursSpecification).toHaveLength(1);
     expect(hairSalon.aggregateRating).toBeUndefined();
     expect(hairSalon.review).toBeUndefined();
 
