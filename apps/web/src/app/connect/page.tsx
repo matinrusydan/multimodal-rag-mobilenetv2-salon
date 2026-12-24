@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
 
 import { getActiveSocialLinks } from '@/data/salon-info';
+import { writeReviewUrl } from '@/data/testimonials';
 import { getSalonInfo } from '@/lib/salon-info';
 import styles from './connect.module.css';
 
@@ -65,7 +66,6 @@ export default async function ConnectPage(): Promise<ReactElement> {
   );
   const instagramUrl = resolveSafeHttpUrl(instagramItem?.url);
   const instagramHandle = instagramUrl ? extractInstagramHandle(instagramUrl) : null;
-  const googleMapsUrl = resolveSafeHttpUrl(info.mapUrl);
   const hoursText = info.operatingHours
     .map((item) => `${item.days} ${item.hours}`.replace(/[\u2013\u2014]/g, '-'))
     .join(', ');
@@ -247,38 +247,31 @@ export default async function ConnectPage(): Promise<ReactElement> {
                   potongan harga.
                 </p>
               </div>
-              {googleMapsUrl ? (
-                <a
-                  id="cta-google-review"
-                  className={`${styles.ctaBtn} ${styles.ctaSecondary}`}
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              <a
+                id="cta-google-review"
+                className={`${styles.ctaBtn} ${styles.ctaSecondary}`}
+                href={writeReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
                 >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 21C12 21 18.5 14.9 18.5 9.8C18.5 6.04446 15.5899 3 12 3C8.41015 3 5.5 6.04446 5.5 9.8C5.5 14.9 12 21 12 21Z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="12" cy="9.8" r="2.5" stroke="currentColor" strokeWidth="2" />
-                  </svg>
-                  <span>Tulis ulasan di Google Maps</span>
-                </a>
-              ) : (
-                <p className={styles.emptyNoticeSecondary}>
-                  Tautan Google Maps sedang diperbarui. Anda dapat mencari TIEN SALON Rajapolah
-                  langsung di aplikasi Google Maps.
-                </p>
-              )}
+                  <path
+                    d="M12 21C12 21 18.5 14.9 18.5 9.8C18.5 6.04446 15.5899 3 12 3C8.41015 3 5.5 6.04446 5.5 9.8C5.5 14.9 12 21 12 21Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="12" cy="9.8" r="2.5" stroke="currentColor" strokeWidth="2" />
+                </svg>
+                <span>Tulis ulasan di Google Maps</span>
+              </a>
             </div>
           </section>
         </main>

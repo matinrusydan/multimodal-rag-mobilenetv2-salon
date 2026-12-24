@@ -60,7 +60,7 @@ describe('ConnectPage (/connect)', () => {
     expect(igLink).toHaveAttribute('target', '_blank');
 
     const mapsLink = screen.getByRole('link', { name: /Tulis ulasan di Google Maps/i });
-    expect(mapsLink).toHaveAttribute('href', 'https://maps.app.goo.gl/ZwnCSDhwy8rb2Z92A');
+    expect(mapsLink).toHaveAttribute('href', 'https://g.page/r/CXdfH__N4Bc4EBM/review');
     expect(mapsLink).toHaveAttribute('target', '_blank');
 
     expect(screen.getByText(/secara sukarela/i)).toBeInTheDocument();
@@ -73,10 +73,9 @@ describe('ConnectPage (/connect)', () => {
     expect(container.textContent).not.toContain('\u2014');
   });
 
-  it('menampilkan status kosong yang jujur saat tautan Instagram dan Google Maps belum tersedia', async () => {
+  it('menampilkan status kosong yang jujur saat tautan Instagram belum tersedia, tautan ulasan tetap ada', async () => {
     mockGetSalonInfo.mockResolvedValueOnce({
       ...salonInfo,
-      mapUrl: '',
       socialLinks: [
         {
           platform: 'Instagram',
@@ -90,11 +89,11 @@ describe('ConnectPage (/connect)', () => {
     const view = await ConnectPage();
     const { container } = render(view);
 
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Tulis ulasan/i })).toBeInTheDocument();
     expect(
       screen.getByText(/Tautan Instagram sedang diperbarui oleh pengelola/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Tautan Google Maps sedang diperbarui/i)).toBeInTheDocument();
     expect(container.textContent).not.toContain('\u2014');
   });
 });
