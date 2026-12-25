@@ -1,0 +1,19 @@
+{
+  "version": "curated-care-v2",
+  "document_count": 16,
+  "contains_business_snapshot": false,
+  "base_bundle": {
+    "version": "curated-care-v1",
+    "manifest_sha256": "18bcd8c4aeec674a3b79436916e8f9ef54a316afa8ee59e1171ee65f681befa7"
+  },
+  "additions": {
+    "file": "aftercare-2026-12-25.json",
+    "document_count": 9
+  },
+  "output_sha256": {
+    "corpus.json": "51baef1cbf8a5b86c0f4492df432ab413640e9f33d7e927d25553a4cfa72d55a",
+    "source-register.json": "ae8e6fa2f489a5ee375b7192b21f37772e6b3b7745c41ecced0f44ffffc7e366"
+  },
+  "review_status": "per_document; no expert or researcher approval implied",
+  "runtime": "Use live catalog for prices and durations; no snapshot fallback"
+}

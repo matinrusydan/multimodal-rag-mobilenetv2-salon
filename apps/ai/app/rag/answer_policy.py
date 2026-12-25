@@ -21,18 +21,18 @@ def service_clarification(query: str, corpus_file: Path, *, corpus=None, live=Fa
     names=[d['fields']['name'] for d in services]
     from app.rag.service_matching import match_services
     if match_services(query,services):return None
-    reply='Treatment atau layanan yang Anda maksud yang mana? Pilihan pada '+('katalog aktif salon' if live else 'katalog penelitian ini')+':\n\n'
+    reply='Layanan yang kamu maksud yang mana? '+('Ini pilihan di TIEN SALON' if live else 'Pilihan pada katalog penelitian ini')+':\n\n'
     reply+='\n'.join('- '+name+' [1]' for name in names)
-    reply+='\n\nSilakan pilih atau sebutkan nama layanannya agar saya dapat memberikan harga yang tepat.'
+    reply+='\n\nSebutkan nama layanannya supaya saya bisa memberi harga atau durasi yang tepat.'
     return {'reply':reply,'sources':[{'id':'live:service-options' if live else 'snapshot:service-options','file':'services.live.json' if live else 'services.snapshot.json',
-             'title':'Pilihan layanan — katalog aktif salon' if live else 'Pilihan layanan — katalog snapshot penelitian','snippet':'; '.join(names),'usage':'catalog_options','citation_number':1}],
+             'title':'Pilihan layanan TIEN SALON' if live else 'Pilihan layanan (snapshot penelitian)','snippet':'; '.join(names),'usage':'catalog_options','citation_number':1}],
             'catalog_ids':[d['id'] for d in services]}
 
 
 def source_payload(doc, number=None, usage='retrieved_excerpt'):
     meta=doc.metadata or {}
-    title=('Data layanan: '+str(doc.section or 'katalog')+(' (database aktif)' if meta.get('business_mode')=='live' else ' (snapshot penelitian)') if meta.get('source_type')=='db'
-           else doc.section or meta.get('title') or doc.file.removesuffix('.md'))
+    title=((str(doc.section or 'Layanan')+' (daftar harga TIEN SALON)' if meta.get('business_mode')=='live' else 'Data layanan: '+str(doc.section or 'katalog')+' (snapshot penelitian)') if meta.get('source_type')=='db'
+           else doc.section or meta.get('title') or 'Panduan perawatan rambut')
     source={'id':doc.id or doc.file+'#'+str(doc.section or ''),'file':doc.file,'section':doc.section or '',
             'title':title,'snippet':doc.snippet or '', 'usage':usage}
     url=meta.get('source_url') or meta.get('source')

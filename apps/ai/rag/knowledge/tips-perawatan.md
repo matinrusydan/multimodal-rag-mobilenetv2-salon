@@ -25,7 +25,7 @@ Butuh hidrasi intensif. Gunakan deep conditioning mingguan dan produk khusus cur
 ## Perawatan Setelah Treatment di Salon
 
 - Ikuti instruksi dari stylist mengenai larangan keramas atau pemakaian produk tertentu.
-- Untuk smoothing/keratin: hindari air dan ikat rambut pada 48 jam pertama.
+- Untuk keratin, smoothing, dan cat rambut: tunggu 3 hari sebelum keramas. Soal mengikat rambut, tanya stylist dulu.
 - Untuk pewarnaan: gunakan sampo khusus warna untuk menjaga warna tetap awet.
 
 ## Tanda Rambut Perlu Perhatian

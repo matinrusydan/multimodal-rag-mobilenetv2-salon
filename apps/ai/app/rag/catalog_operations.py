@@ -98,12 +98,12 @@ def catalog_answer(query, corpus, *, mode='snapshot'):
         lines=[]
         if mode!='unavailable':
             for i,d in enumerate(named,1):
-                lines.append(f"- Harga reguler **{d['fields']['name']}** yang tercatat: **{rupiah(d['fields']['price'])}**. [{i}]")
-        if history or quote:lines.append('Riwayat perubahan harga belum tersedia pada sumber chatbot. Saya tidak dapat memastikan harga sebelumnya, tanggal perubahan, atau alasan perubahannya dari data saat ini.')
-        if promotion or quote:lines.append('Informasi promo, diskon, dan masa berlakunya belum tersedia pada sumber chatbot. Angka yang disebut dalam pertanyaan belum cukup untuk memastikan promo aktif atau menyimpulkan ada kesalahan pengguna.')
-        lines.append('Silakan konfirmasikan informasi tersebut kepada staf salon.')
+                lines.append(f"- Harga **{d['fields']['name']}**: **{rupiah(d['fields']['price'])}**. [{i}]")
+        if history or quote:lines.append('Saya tidak punya catatan harga lama, jadi harga sebelumnya dan alasan perubahannya belum bisa saya pastikan.')
+        if promotion or quote:lines.append('Saya belum punya info promo atau diskon yang sedang berjalan.')
+        lines.append('Untuk kepastiannya, tanyakan langsung ke TIEN SALON.')
         if mode=='snapshot':lines.append('Harga yang ditampilkan berasal dari snapshot penelitian, bukan konfirmasi harga terkini.')
-        if mode=='unavailable':lines.insert(0,'Katalog aktif belum dapat diakses; harga reguler saat ini juga belum dapat dipastikan.')
+        if mode=='unavailable':lines.insert(0,'Daftar harga sedang tidak bisa dibuka, jadi harga saat ini juga belum bisa saya pastikan.')
         return dict(plan={'kind':'unavailable_business_information'},catalog_ids=[d['id'] for d in named],
                     fingerprint=hashlib.sha256(json.dumps(records,sort_keys=True).encode()).hexdigest(),
                     status='policy_unavailable',docs=docs if mode!='unavailable' else [],
@@ -128,29 +128,31 @@ def catalog_answer(query, corpus, *, mode='snapshot'):
     base = dict(plan=plan,catalog_ids=[d['id'] for d in records],fingerprint=fingerprint)
     if plan['kind']=='clarify_filter':
         return dict(base,status='policy_clarification',sources=[],docs=[],
-                    reply='Batas harga yang Anda inginkan berapa? Sebutkan angkanya dan apakah batas tersebut termasuk, misalnya “maksimal Rp300.000”.')
+                    reply='Batas harga yang kamu mau berapa? Tulis angkanya, misalnya “maksimal Rp300.000”.')
     if mode=='unavailable':
         return dict(base,status='policy_unavailable',sources=[],docs=[],
-                    reply='Katalog layanan aktif belum dapat diakses. Daftar, harga, durasi, dan jumlah layanan belum dapat dipastikan. Silakan coba lagi atau konfirmasikan ke staf salon.')
+                    reply='Daftar layanan sedang tidak bisa dibuka, jadi harga dan durasinya belum bisa saya pastikan. Coba lagi sebentar lagi atau tanyakan langsung ke TIEN SALON.')
     if plan['kind']=='named':
         if not named:
             return dict(base,status='policy_unavailable',sources=[],docs=[],
-                        reply='Pada katalog yang terbaca belum ada layanan yang dapat dicocokkan. Harga dan durasi layanan tersebut belum dapat dipastikan. Silakan konfirmasikan kepada staf salon.')
+                        reply='Layanan itu belum ada di daftar TIEN SALON, jadi harga dan durasinya belum bisa saya pastikan. Tanyakan langsung ke salon.')
         docs=[RetrievedDoc(id=d['id'],file=d['file'],section=d['section'],snippet=d['text'],
                            metadata={k:v for k,v in d.items() if k not in {'text','fields'}}) for d in named]
         lines=[]
         if len(named)>1:
-            lines.append('Berikut layanan berbeda yang tercantum pada katalog beserta informasi yang diminta:\n')
+            lines.append('Ini rincian tiap layanan:\n')
         for number,d in enumerate(named,1):
             fields=d['fields'];values=[]
-            if 'price' in plan['fields']:values.append('harga reguler **'+rupiah(fields['price'])+'**')
+            if 'price' in plan['fields']:values.append('harga **'+rupiah(fields['price'])+'**')
             if 'duration_min' in plan['fields']:values.append('durasi **'+str(fields['duration_min'])+' menit**')
             lines.append(f"- **{fields['name']}**: "+'; '.join(values)+f'. [{number}]')
         if len(named)==2 and re.search(r'beda|banding|selisih',text):
             a,b=[d['fields'] for d in named]
-            if 'price' in plan['fields']:lines.append('Selisih harga reguler: '+rupiah(abs(a['price']-b['price']))+'.')
+            if 'price' in plan['fields']:lines.append('Selisih harga: '+rupiah(abs(a['price']-b['price']))+'.')
             if 'duration_min' in plan['fields']:lines.append('Selisih durasi: '+str(abs(a['duration_min']-b['duration_min']))+' menit.')
-        lines.append('\nData berasal dari '+('database aktif yang dibaca pada permintaan ini; harga saat reservasi mengikuti konfirmasi salon.' if mode=='live' else 'snapshot penelitian 20 Oktober 2026; bukan konfirmasi harga terkini.'))
+        if mode!='live':lines.append('\nData berasal dari snapshot penelitian 20 Oktober 2026; bukan konfirmasi harga terkini.')
+        elif 'price' in plan['fields']:lines.append('\nIni sesuai daftar harga TIEN SALON saat ini. Harga akhirnya mengikuti konfirmasi salon saat reservasi.')
+        else:lines.append('\nIni sesuai daftar layanan TIEN SALON saat ini.')
         return dict(base,status='catalog_lookup',sources=[source_payload(d,i,'deterministic_catalog_lookup') for i,d in enumerate(docs,1)],
                     docs=docs,reply='\n'.join(lines))
     selected = records
@@ -164,21 +166,21 @@ def catalog_answer(query, corpus, *, mode='snapshot'):
                       if plan['order']!='id' else (d['fields']['id'],d['id']))
     docs = [RetrievedDoc(id=d['id'],file=d['file'],section=d['section'],snippet=d['text'],
                          metadata={k:v for k,v in d.items() if k not in {'text','fields'}}) for d in records]
-    scope = 'database aktif yang dibaca pada permintaan ini' if mode=='live' else 'snapshot penelitian; bukan konfirmasi harga terkini'
+    scope = '' if mode=='live' else ' berdasarkan snapshot penelitian; bukan konfirmasi harga terkini'
     # A catalog-level citation records the entire scan, including empty results.
     summary = {'id':('live' if mode=='live' else 'snapshot')+':catalog-query',
                'file':'services.live.json' if mode=='live' else 'services.snapshot.json',
-               'title':'Hasil penelusuran katalog '+('aktif' if mode=='live' else 'snapshot penelitian'),
+               'title':'Daftar layanan TIEN SALON'+('' if mode=='live' else ' (snapshot penelitian)'),
                'snippet':json.dumps({'operation':plan,'scanned_ids':base['catalog_ids'],
                                      'matched_ids':[d['id'] for d in selected],'matched_count':len(selected)},ensure_ascii=False),
                'usage':'deterministic_catalog_lookup','citation_number':1}
-    heading = f'Ditemukan **{len(selected)} layanan**'
+    heading = f'Ada **{len(selected)} layanan** di TIEN SALON' if selected else 'Belum ada layanan di daftar TIEN SALON'
     if plan['filters']:
         labels={'lt':'kurang dari','le':'maksimal','gt':'lebih dari','ge':'minimal'}
-        heading += ' dengan harga reguler '+ ' dan '.join(labels[op]+' '+rupiah(value) for op,value in plan['filters'])
+        heading += ' dengan harga '+ ' dan '.join(labels[op]+' '+rupiah(value) for op,value in plan['filters'])
     elif plan['extreme']:
-        heading += ' dengan harga reguler '+('terendah' if plan['extreme']=='min' else 'tertinggi')
-    heading += f' berdasarkan {scope}. [1]'
+        heading += ' dengan harga '+('terendah' if plan['extreme']=='min' else 'tertinggi')
+    heading += f'{scope}. [1]'
     sources = [summary]
     if plan['kind']=='count' or not selected:
         return dict(base,status='catalog_lookup',sources=sources,docs=docs,reply=heading)
@@ -190,8 +192,8 @@ def catalog_answer(query, corpus, *, mode='snapshot'):
     by_id={d.id:d for d in docs}
     for number, d in enumerate(selected[:limit],start=2):
         fields=d['fields']
-        lines.append(f"- **{fields['name']}** — harga reguler {rupiah(fields['price'])}; durasi {fields['duration_min']} menit. [{number}]")
+        lines.append(f"- **{fields['name']}**: {rupiah(fields['price'])}, {fields['duration_min']} menit. [{number}]")
         sources.append(source_payload(by_id[d['id']],number,'deterministic_catalog_lookup'))
     if len(selected)>limit:
-        lines += ['',f'Ditampilkan {limit} dari {len(selected)} layanan yang cocok. Persempit batas harga untuk melihat hasil yang lebih sedikit.']
+        lines += ['',f'Ditampilkan {limit} dari {len(selected)} layanan yang cocok. Persempit batas harganya supaya daftarnya lebih pendek.']
     return dict(base,status='catalog_lookup',sources=sources,docs=docs,reply='\n'.join(lines))

@@ -10,6 +10,7 @@ import httpx
 
 from app import db_reader
 from app.config import settings
+from app.rag.catalog_operations import rupiah
 
 _catalog_client = None
 
@@ -100,7 +101,7 @@ async def load_services():
                 business_mode="live",
                 fetched_at=fetched,
                 content_sha256=digest,
-                text=f"Layanan aktif: {name}\nHarga reguler: Rp{price:,}\nDurasi: {duration} menit\n"
+                text=f"Layanan aktif: {name}\nHarga reguler: {rupiah(price)}\nDurasi: {duration} menit\n"
                 f"Deskripsi: {fields['description']}\nSumber: database aktif melalui API, dibaca {fetched}.",
             )
         )

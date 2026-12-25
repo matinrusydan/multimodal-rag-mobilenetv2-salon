@@ -128,6 +128,15 @@ def _human_doc_title(doc: RetrievedDoc) -> str:
     return cleaned.capitalize() if cleaned else "Panduan perawatan rambut"
 
 
+def _readable_service(text: str) -> str:
+    """Turn a live catalog record into a sentence; other text is returned as is."""
+    record = re.fullmatch(
+        r"Layanan aktif: .+\nHarga reguler: (.+)\nDurasi: (.+)\nDeskripsi: (.*)\nSumber: .+",
+        text,
+    )
+    return "{}, {}. {}".format(*record.groups()).strip() if record else text
+
+
 def _clean_excerpt(text: str, max_len: int = 240) -> str:
     """Collapse whitespace and trim excerpts cleanly at sentence or word boundaries."""
     cleaned = " ".join((text or "").split()).strip()
@@ -164,7 +173,7 @@ class RagService:
         seen: set[tuple[str, str]] = set()
         for doc in docs[:5]:
             title = _human_doc_title(doc)
-            excerpt = _clean_excerpt(doc.snippet or "")
+            excerpt = _clean_excerpt(_readable_service(doc.snippet or ""))
             key = (title.casefold(), excerpt.casefold())
             if key in seen or (not title and not excerpt):
                 continue
@@ -176,16 +185,16 @@ class RagService:
 
         if not lines:
             return (
-                "Ringkasan jawaban otomatis sedang terkendala sementara. "
-                "Silakan ulangi pertanyaanmu beberapa saat lagi atau konfirmasi langsung dengan stylist TIEN SALON."
+                "Jawabannya belum bisa dibuat saat ini. "
+                "Coba tanya lagi sebentar lagi atau tanyakan langsung ke stylist TIEN SALON."
             )
 
         return (
-            "Ringkasan jawaban otomatis sedang terkendala sementara. "
-            "Berikut panduan perawatan relevan yang dapat dijadikan acuan awal:\n\n"
+            "Jawaban lengkapnya belum bisa dibuat saat ini. "
+            "Sementara itu, ini info yang berkaitan dengan pertanyaanmu:\n\n"
             + "\n".join(lines)
-            + "\n\nJika kamu ingin rekomendasi layanan yang lebih spesifik sesuai kondisi rambutmu, "
-            "silakan konfirmasi langsung dengan stylist TIEN SALON."
+            + "\n\nUntuk saran yang pas dengan kondisi rambutmu, "
+            "tanyakan langsung ke stylist TIEN SALON."
         )
 
     async def _call_one(
@@ -534,7 +543,7 @@ class RagService:
             and all((d.metadata or {}).get("bm25_score", 1) <= 0 for d in docs)
         ):
             payload = {
-                "reply": "Saya belum menemukan sumber yang mendukung pertanyaan tersebut. Mohon perjelas layanan atau kebutuhan perawatan rambut yang dimaksud. Informasi yang belum tersedia dapat dikonfirmasikan kepada staf TIEN SALON.",
+                "reply": "Saya belum punya info yang pas untuk pertanyaan itu. Coba sebutkan layanan atau kondisi rambutmu lebih jelas, atau tanyakan langsung ke TIEN SALON.",
                 "sources": [],
                 "contextId": self._ctx_hash(
                     query, ["no_matching_evidence"], hair_context
@@ -615,7 +624,7 @@ class RagService:
                 shown_sources = [source_payload(d) for d in docs[:5]]
                 if catalog_status == "unavailable":
                     reply = (
-                        "Data layanan aktif belum dapat diakses. Harga, durasi, dan ketersediaan layanan belum dapat dipastikan.\n\n"
+                        "Daftar harga sedang tidak bisa dibuka, jadi harga dan durasi layanan belum bisa saya pastikan.\n\n"
                         + reply
                     )
             payload = {

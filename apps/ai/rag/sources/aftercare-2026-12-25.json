@@ -1,0 +1,154 @@
+{
+  "prepared_date": "2026-12-25",
+  "sources": [
+    {
+      "id": "T01",
+      "title": "Aturan keramas TIEN SALON",
+      "url": null,
+      "source_type": "salon_policy",
+      "document_date": "2026-12-25",
+      "date_kind": "owner_confirmation_date",
+      "inspected_on": "2026-12-25",
+      "content_locator": "Konfirmasi langsung pemilik salon",
+      "status": "owner_confirmed",
+      "expert_validation": "not_performed"
+    },
+    {
+      "id": "S10",
+      "title": "Pros and Cons of Keratin Treatments",
+      "url": "https://www.healthline.com/health/keratin-treatment-pros-and-cons",
+      "source_type": "health_publisher_article",
+      "document_date": "2024-07-26",
+      "date_kind": "last_updated_or_reviewed",
+      "inspected_on": "2026-12-25",
+      "content_locator": "Long-lasting results; Wait to wash; Updated on July 26, 2024",
+      "status": "content_inspected",
+      "expert_validation": "not_performed"
+    },
+    {
+      "id": "S11",
+      "title": "What You Need To Know About Keratin Treatments",
+      "url": "https://health.clevelandclinic.org/keratin-treatments/",
+      "source_type": "official_professional_guidance",
+      "document_date": "2022-11-15",
+      "date_kind": "publication_date",
+      "inspected_on": "2026-12-25",
+      "content_locator": "How long does a keratin treatment last?; November 15, 2022",
+      "status": "content_inspected",
+      "expert_validation": "not_performed"
+    },
+    {
+      "id": "S12",
+      "title": "Japanese hair straightening (thermal reconditioning)",
+      "url": "https://www.healthline.com/health/beauty-skin-care/japanese-hair-straightening",
+      "source_type": "health_publisher_article",
+      "document_date": null,
+      "date_kind": "not_found_on_inspection",
+      "inspected_on": "2026-12-25",
+      "content_locator": "In the first 72 hours; How long does it last?",
+      "status": "content_inspected",
+      "expert_validation": "not_performed"
+    },
+    {
+      "id": "S13",
+      "title": "How Long Should I Wait to Wash My Hair After Coloring It?",
+      "url": "https://www.wella.com/professional/en-US/blog/hair-care/after-coloring-hair-how-long-wait-to-wash",
+      "source_type": "manufacturer_guidance",
+      "document_date": "2026-01-20",
+      "date_kind": "publication_date",
+      "inspected_on": "2026-12-25",
+      "content_locator": "How Soon Can I Wash My Hair After Coloring?; 1/20/2026",
+      "status": "content_inspected",
+      "expert_validation": "not_performed"
+    },
+    {
+      "id": "S14",
+      "title": "How long does a perm last?",
+      "url": "https://www.healthline.com/health/beauty-skin-care/how-long-does-a-perm-last",
+      "source_type": "health_publisher_article",
+      "document_date": null,
+      "date_kind": "not_found_on_inspection",
+      "inspected_on": "2026-12-25",
+      "content_locator": "Can it vary?",
+      "status": "content_inspected",
+      "expert_validation": "not_performed"
+    },
+    {
+      "id": "S15",
+      "title": "Protection of oxidative hair color fading from shampoo washing by hydrophobically modified cationic polymers",
+      "url": "https://library.scconline.org/v060n02/124",
+      "source_type": "published_journal_article",
+      "document_date": "2009-03",
+      "date_kind": "publication_date",
+      "inspected_on": "2026-12-25",
+      "content_locator": "J. Cosmet. Sci. 60, 217-238 (March/April 2009), page 218",
+      "status": "content_inspected",
+      "expert_validation": "not_performed"
+    }
+  ],
+  "documents": [
+    {
+      "id": "salon:T01:wash-wait:v1",
+      "source_id": "T01",
+      "section": "Aturan salon: jeda keramas setelah keratin, smoothing, atau cat rambut",
+      "text": "Di TIEN SALON, tunggu 3 hari sebelum keramas setelah keratin, smoothing, atau cat rambut (pewarnaan). Aturan 3 hari ini tidak berlaku setelah perming; waktunya ditanyakan ke stylist.",
+      "scope_limit": "Aturan salon dari pemilik, bukan hasil penelitian."
+    },
+    {
+      "id": "care:S10:keratin-wash-wait:v1",
+      "source_id": "S10",
+      "section": "Keramas pertama setelah keratin",
+      "text": "Setelah keratin, rambut perlu dijaga tetap kering selama 3 sampai 4 hari sebelum keramas pertama. Aturan di TIEN SALON adalah 3 hari.",
+      "scope_limit": "Artikel umum tentang keratin, bukan petunjuk produk yang dipakai salon."
+    },
+    {
+      "id": "care:S10:keratin-wash-frequency:v1",
+      "source_id": "S10",
+      "section": "Supaya hasil keratin awet",
+      "text": "Hasil keratin bisa bertahan sampai 6 bulan jika tidak terlalu sering keramas; 2 sampai 3 kali seminggu sudah cukup. Air laut dan air kolam berklorin bisa memperpendek umurnya.",
+      "scope_limit": "Batas atas menurut artikel, bukan janji hasil layanan TIEN SALON."
+    },
+    {
+      "id": "care:S11:keratin-duration:v1",
+      "source_id": "S11",
+      "section": "Lama hasil keratin bertahan",
+      "text": "Menurut Cleveland Clinic, hasil keratin bisa tahan sekitar 6 bulan jika tidak terlalu sering keramas.",
+      "scope_limit": "Perkiraan umum, bukan janji hasil layanan TIEN SALON."
+    },
+    {
+      "id": "care:S12:permanent-straightening:v1",
+      "source_id": "S12",
+      "section": "Smoothing permanen: 3 hari pertama dan lama hasilnya tahan",
+      "text": "Setelah pelurusan permanen seperti smoothing atau rebonding, rambut dijaga benar-benar kering selama 3 hari pertama. Bagian yang diluruskan tetap lurus, tetapi akar yang baru tumbuh perlu diluruskan lagi, kira-kira 6 bulan sekali.",
+      "scope_limit": "Khusus pelurusan permanen (thermal reconditioning); tidak disamakan dengan keratin."
+    },
+    {
+      "id": "care:S13:color-wash-wait:v1",
+      "source_id": "S13",
+      "section": "Keramas pertama setelah cat rambut",
+      "text": "Wella menyarankan menunggu minimal 48 jam sebelum keramas setelah cat rambut (pewarnaan). Aturan di TIEN SALON lebih lama, yaitu 3 hari. Makin sering keramas, makin cepat warnanya pudar.",
+      "scope_limit": "Saran produsen pewarna. Tidak menyatakan merek yang dipakai TIEN SALON."
+    },
+    {
+      "id": "care:S15:color-fading:v1",
+      "source_id": "S15",
+      "section": "Lama warna rambut bertahan dan kapan diwarnai lagi",
+      "text": "Lama warna rambut tahan berbeda pada tiap orang. Warnanya pudar terutama karena keramas, dan rambut bekas bleaching pudar lebih cepat. Pewarnaan ulang lazimnya dilakukan sekitar 6 minggu kemudian, saat akar yang baru tumbuh mulai terlihat.",
+      "scope_limit": "Enam minggu adalah patokan pewarnaan ulang karena akar tumbuh, bukan hasil pengukuran lama warna bertahan."
+    },
+    {
+      "id": "care:S14:perm-first-48-hours:v1",
+      "source_id": "S14",
+      "section": "Keramas pertama setelah perming (dikeriting di salon)",
+      "text": "Setelah perming, rambut perlu dijaga tetap kering dan tidak banyak disentuh selama 48 jam pertama. Aturan 3 hari TIEN SALON tidak berlaku untuk perming, jadi pastikan waktunya ke stylist.",
+      "scope_limit": "Panduan umum, bukan aturan TIEN SALON. Tidak berlaku untuk rambut yang memang keriting alami."
+    },
+    {
+      "id": "care:S14:perm-duration:v1",
+      "source_id": "S14",
+      "section": "Lama hasil perming (keriting salon) bertahan",
+      "text": "Hasil perming umumnya tahan 3 sampai 6 bulan, tergantung jenis rambut dan perawatannya.",
+      "scope_limit": "Perkiraan umum, bukan janji hasil layanan TIEN SALON."
+    }
+  ]
+}

@@ -34,7 +34,7 @@ Utamakan kelembapan: kondisioner, hair mask, dan hindari keramas air panas.
 
 ## Setelah Treatment Kimia (bleaching / smoothing / coloring)
 
-- Ikuti instruksi stylist tentang waktu larangan keramas (umumnya 48 jam).
+- Setelah keratin, smoothing, atau cat rambut, tunggu 3 hari sebelum keramas. Untuk layanan lain, ikuti instruksi stylist.
 - Gunakan produk khusus (sampo bebas sulfat, produk berwarna).
 - Hindari panas berlebih dan ikatan ketat pada hari-hari awal.
 - Jadwalkan perawatan lanjutan sesuai rekomendasi.

@@ -44,11 +44,11 @@ async def test_new_price_and_inactive_service_follow_next_request(monkeypatch, r
                 live_services=True, allow_web=False, include_trace=True)
     first = await ask()
     db = [d for d in first['_trace']['retrieved_docs'] if d['metadata']['source_type']=='db']
-    assert len(db)==1 and '280,000' in db[0]['snippet']
-    assert first['sources'][0]['title'].endswith('(database aktif)')
+    assert len(db)==1 and 'Rp280.000' in db[0]['snippet']
+    assert first['sources'][0]['title'].endswith('(daftar harga TIEN SALON)')
     state['price'] = 300000
     second = await ask()
-    assert '300,000' in second['_trace']['contexts'][0]
+    assert 'Rp300.000' in second['_trace']['contexts'][0]
     assert first['contextId'] != second['contextId']
     assert second['_trace']['prompt_messages'] is None
     assert second['_trace']['generation_status']=='catalog_lookup'
@@ -71,9 +71,9 @@ async def test_bad_catalog_never_restores_snapshot_prices(monkeypatch, runtime, 
     assert not any(d['metadata']['source_type']=='db' for d in trace['retrieved_docs'])
     assert trace['generation_status']=='policy_unavailable'
     assert trace['prompt_messages'] is None
-    assert 'belum dapat diakses' in result['reply']
+    assert 'sedang tidak bisa dibuka' in result['reply']
     runtime.assert_not_awaited()
-    assert '325,000' not in json.dumps(trace['contexts'])
+    assert '325.000' not in json.dumps(trace['contexts'])
 
 
 @pytest.mark.asyncio
@@ -81,7 +81,7 @@ async def test_live_clarification_uses_current_options_without_llm(monkeypatch, 
     mock_api(monkeypatch, lambda request: httpx.Response(200,json={'data':[row()]}))
     result=await rag_service.RagService().answer('Berapa biaya treatment itu?',
                 live_services=True,allow_web=False,include_trace=True)
-    assert 'katalog aktif salon' in result['reply'] and 'Volume Blowout Styling' in result['reply']
+    assert 'pilihan di TIEN SALON' in result['reply'] and 'Volume Blowout Styling' in result['reply']
     assert 'Keratin' not in result['reply'] and 'Rp' not in result['reply']
     runtime.assert_not_awaited()
 

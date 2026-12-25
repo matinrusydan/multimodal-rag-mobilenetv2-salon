@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.rag.rag_service import rag_service
+from app.rag.reply_text import normalize_reply, public_sources
 from app.config import settings
 from app.rag.corpus_loader import CorpusError
 
@@ -32,12 +33,15 @@ async def chat(req: ChatRequest) -> dict:
             live_services=settings.rag_live_services,
         )
     except CorpusError:
-        raise HTTPException(status_code=503,detail='Dokumen pengetahuan belum dapat dimuat. Silakan coba lagi atau hubungi staf salon.') from None
+        raise HTTPException(
+            status_code=503,
+            detail="Asisten sedang tidak bisa menjawab. Coba lagi sebentar lagi atau hubungi TIEN SALON.",
+        ) from None
 
     return {
         "data": {
-            "reply": result["reply"],
-            "sources": result["sources"],
+            "reply": normalize_reply(result["reply"]),
+            "sources": public_sources(result["sources"]),
             "contextId": result["contextId"],
         }
     }

@@ -25,7 +25,7 @@ def conditioner_clarification(query):
     # Descriptive comparisons can explain both kinds rather than choose one.
     if re.search(r'\b(?:perbedaan|bedanya|jenis|macam|apa itu|pengertian)\b',query,re.I):return None
     return dict(rule='conditioner_type_unspecified',reply=
-        'Kondisioner yang Anda maksud **kondisioner bilas** atau **leave-in/tanpa bilas**? '
+        'Kondisioner yang kamu maksud **kondisioner bilas** atau **leave-in/tanpa bilas**? '
         'Petunjuk pemakaiannya perlu dibedakan. Tulis jenisnya dalam pertanyaan berikutnya, '
         'misalnya “Bagaimana memakai kondisioner bilas untuk rambut kering?” '
         'atau “Bagaimana memakai leave-in untuk rambut keriting?”.')
@@ -36,13 +36,12 @@ def unresolved_reference(query,known_service=False):
     service=re.search(r'\b(?:treatment|layanan|perawatan)\s+(?:ini|itu|tadi|tersebut)\b',query,re.I)
     if product:
         return dict(rule='product_reference_unspecified',reply=
-            'Produk yang Anda maksud yang mana? Sebutkan jenis produk dan petunjuk pemakaian pada kemasannya '
-            'yang ingin ditanyakan. Saya belum dapat memastikan cara pakai atau kecocokannya hanya dari sebutan “produk ini/itu”. '
-            'Anda tidak perlu menyebut merek produk internal TIEN SALON.')
+            'Produk yang kamu maksud yang mana? Sebutkan jenis produk dan petunjuk pemakaian pada kemasannya '
+            'yang ingin ditanyakan, supaya cara pakainya tidak keliru.')
     if service and not known_service:
         return dict(rule='service_reference_unspecified',reply=
-            'Layanan atau treatment yang Anda maksud yang mana? Sebutkan nama layanan dalam pertanyaan '
-            'agar petunjuknya tidak tertukar. Untuk instruksi setelah treatment, konfirmasikan kepada staf yang menangani.')
+            'Layanan atau treatment yang kamu maksud yang mana? Sebutkan nama layanan dalam pertanyaan '
+            'supaya petunjuknya tidak tertukar. Untuk perawatan setelah treatment, tanyakan juga ke stylist yang menangani.')
     return None
 
 

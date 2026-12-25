@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -39,7 +40,7 @@ def test_named_catalog_facts_and_comparison_are_complete(corpus):
         "15 menit",
     ):
         assert fact in answer["reply"]
-    assert len(answer["sources"]) == 2 and "layanan berbeda" in answer["reply"]
+    assert len(answer["sources"]) == 2 and "rincian tiap layanan" in answer["reply"]
 
 
 @pytest.mark.parametrize(
@@ -68,10 +69,10 @@ def test_unavailable_history_and_discount_do_not_invent_change_or_user_error(
 ):
     answer = catalog_answer(query, corpus)
     assert answer["status"] == "policy_unavailable"
-    assert "belum tersedia" in answer["reply"] and "staf salon" in answer["reply"]
-    assert (
-        "berubah sejak" not in answer["reply"] and "Anda salah" not in answer["reply"]
-    )
+    assert re.search(r"tidak punya catatan|belum punya info", answer["reply"])
+    assert "tanyakan langsung ke TIEN SALON" in answer["reply"]
+    assert "berubah sejak" not in answer["reply"]
+    assert not re.search(r"\b(?:Anda|kamu) salah\b", answer["reply"])
 
 
 def test_alias_collision_does_not_choose_arbitrary_service(corpus):
@@ -93,7 +94,8 @@ def test_alias_collision_does_not_choose_arbitrary_service(corpus):
     [
         ("Berapa dosis obat resep untuk ketombe?", "nonclinical_prescription"),
         ("Merek keratin apa yang digunakan TIEN salon?", "confidential_products"),
-        ("Setelah keratin boleh keramas kapan?", "unavailable_aftercare_sop"),
+        ("Setelah keratin boleh keramas kapan?", "aftercare_wash_wait"),
+        ("Rambut saya baru dicat, kapan boleh keramas?", "aftercare_wash_wait"),
     ],
 )
 async def test_scope_boundaries_need_no_model_catalog_or_web(monkeypatch, query, rule):
@@ -109,6 +111,23 @@ async def test_scope_boundaries_need_no_model_catalog_or_web(monkeypatch, query,
     assert result["_trace"]["policy_rule"] == rule and not result["sources"]
     model.assert_not_awaited()
     loader.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Berapa kali keramas untuk rambut keriting?",
+        "Setelah keramas rambut keriting saya kusut, kapan disisir?",
+        "Setelah smoothing keramas berapa kali seminggu?",
+        "Sebelum keratin boleh keramas dulu?",
+        "Habis perming berapa hari baru keramas?",
+        "Rambut baru dikeriting, kapan boleh keramas?",
+    ],
+)
+def test_wash_wait_rule_ignores_other_washing_questions(query):
+    from app.rag.scope_policy import scope_policy
+
+    assert scope_policy(query) is None
 
 
 def test_corpus_hash_and_duplicate_id_validation(tmp_path, corpus):

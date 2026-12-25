@@ -50,9 +50,9 @@ def test_all_services_and_count_do_not_use_top_k(corpus):
 
 def test_empty_and_unavailable_catalog_are_distinct(corpus):
     empty=catalog_answer('Sebutkan semua layanan',[],mode='live')
-    assert '**0 layanan**' in empty['reply'] and empty['status']=='catalog_lookup'
+    assert 'Belum ada layanan' in empty['reply'] and empty['status']=='catalog_lookup'
     failure=catalog_answer('Sebutkan semua layanan',[],mode='unavailable')
-    assert 'belum dapat diakses' in failure['reply'] and failure['status']=='policy_unavailable'
+    assert 'sedang tidak bisa dibuka' in failure['reply'] and failure['status']=='policy_unavailable'
 
 
 @pytest.mark.parametrize('text',[
@@ -110,7 +110,7 @@ async def test_live_catalog_filter_is_fresh_and_never_calls_llm(corpus,monkeypat
     rows[:]=[d for d in rows if d['fields']['name']!='Precision Haircut']
     next(d for d in rows if d['fields']['name']=='Volume Blowout Styling')['fields']['price']=350000
     second=await rag_service.RagService().answer(query,live_services=True,include_trace=True)
-    assert '**0 layanan**' in second['reply']
+    assert 'Belum ada layanan' in second['reply'] and 'Rp350.000' not in second['reply']
     assert first['contextId']!=second['contextId']
     assert first['_trace']['generation_status']=='catalog_lookup'
     assert first['_trace']['business_source_mode']=='live'

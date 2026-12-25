@@ -27,7 +27,9 @@ def select_evidence(query,corpus,candidates):
     requests_business=needs['business'] or bool(words & {'layanan','service','treatment','salon','tersedia'}) or bool(named)
     requests_document=needs['document'] or bool(document_words & {
         'conditioner','shampoo','panas','heat','styling','sisir','panduan','tips','edukasi',
-        'cara','bagaimana','mengapa','kenapa','manfaat','rekomendasi'})
+        'cara','bagaimana','mengapa','kenapa','manfaat','rekomendasi',
+        # How long a result lasts is care advice, not the service duration in the catalog.
+        'tahan','bertahan','awet','pudar','luntur'})
     keep=[];reasons=[]
     for i in candidates:
         d=corpus[i]

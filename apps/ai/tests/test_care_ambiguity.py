@@ -85,8 +85,8 @@ async def test_mixed_unknown_service_does_not_guess_price(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('query,missing',[
-    ('Berapa harga Signature Hair Spa kemarin dan cara memakai conditioner?','Riwayat perubahan harga belum tersedia'),
-    ('Berapa harga Signature Hair Spa promo dan cara memakai conditioner?','Informasi promo, diskon'),
+    ('Berapa harga Signature Hair Spa kemarin dan cara memakai conditioner?','tidak punya catatan harga lama'),
+    ('Berapa harga Signature Hair Spa promo dan cara memakai conditioner?','belum punya info promo'),
 ])
 async def test_product_clarification_preserves_unavailable_business_needs(monkeypatch,query,missing):
     monkeypatch.setattr(rag_service.settings,'rag_retrieval_provider','bm25_source_balanced')
