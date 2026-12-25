@@ -32,6 +32,15 @@ export async function getServices(): Promise<Service[]> {
   }
 }
 
+/** Rows as the booking form needs them. Undefined on an outage, so the browser can try again. */
+export async function getBookingCatalog(): Promise<ApiService[] | undefined> {
+  try {
+    return await backendRequest<ApiService[]>('/services', { timeoutMs: 10000 });
+  } catch {
+    return undefined;
+  }
+}
+
 type PublicCatalog = { services: Service[]; categories: string[] };
 
 /** Cached per request, so the page and its metadata share one call. */

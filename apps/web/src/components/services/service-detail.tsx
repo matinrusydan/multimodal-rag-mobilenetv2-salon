@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PriceDisplay } from '@/components/ui/price-display';
 import type { SalonInfo } from '@/data/salon-info';
+import { getServiceGuide } from '@/data/service-guides';
 import type { Service } from '@/data/services';
 import { formatRupiah } from '@/lib/format';
 import { serviceSearchTerm } from '@/lib/seo';
@@ -32,6 +33,8 @@ export function ServiceDetail({ service, salonInfo, others = [] }: ServiceDetail
     );
   }
 
+  const guide = getServiceGuide(service.category);
+
   return (
     <article className="site-container service-detail">
       <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -53,12 +56,15 @@ export function ServiceDetail({ service, salonInfo, others = [] }: ServiceDetail
         </div>
         <div className="service-detail__content">
           {service.isFeatured ? <Badge>Unggulan</Badge> : null}
-          <h1>{service.name}</h1>
+          <h1>
+            {service.name} <span>{serviceSearchTerm(service.category)} di Rajapolah</span>
+          </h1>
           <div className="service-detail__meta">
             <span>{service.category}</span>
             <span>{service.durationMinutes} menit</span>
           </div>
           <PriceDisplay price={service.price} discountPrice={service.discountPrice} />
+          <p>{guide?.included} Harga sama untuk rambut pendek dan panjang.</p>
           <p>{service.description}</p>
           {service.benefits.length > 0 ? (
             <ul className="benefit-list">
@@ -72,11 +78,33 @@ export function ServiceDetail({ service, salonInfo, others = [] }: ServiceDetail
           </Button>
         </div>
       </div>
+      {guide ? (
+        <section className="service-guide" aria-label={`Panduan ${service.name}`}>
+          <div>
+            <h2>Sebelum datang</h2>
+            <ul>
+              {guide.before.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2>Setelah perawatan</h2>
+            <ul>
+              {guide.after.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          </div>
+          <p>
+            Ini saran umum, jadi ikuti stylist kalau arahannya berbeda. Belum yakin cocok atau
+            tidak? <Link href="/consult">Tanya dulu di halaman konsultasi</Link>.
+          </p>
+        </section>
+      ) : null}
       {salonInfo ? (
         <section className="service-visit" aria-labelledby="service-visit-heading">
-          <h2 id="service-visit-heading">
-            {serviceSearchTerm(service.category)} di Rajapolah, Tasikmalaya
-          </h2>
+          <h2 id="service-visit-heading">Lokasi dan jam buka</h2>
           <p>
             {service.name} dikerjakan di {salonInfo.name}, sekitar {service.durationMinutes} menit.
             Kamu bisa memilih tanggal dan jam secara online, tanpa harus membuat akun.

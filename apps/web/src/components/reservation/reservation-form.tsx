@@ -48,18 +48,31 @@ const initialState: FormState = {
 
 const FIELD_ORDER: (keyof FormState)[] = ['serviceIds', 'date', 'time', 'name', 'phone', 'notes'];
 
-export function ReservationForm() {
+/** `initialServices` puts the catalog in the page itself. Without it, the browser loads it. */
+export function ReservationForm({ initialServices }: { initialServices?: Service[] }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const salonInfo = useSalonInfo();
-  const { user, isReady } = useAuth();
-  const [services, setServices] = useState<Service[]>([]);
-  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
+  const { user } = useAuth();
+  const catalogFromPage = useRef(initialServices);
+  const [isInteractive, setIsInteractive] = useState(false);
+  const [services, setServices] = useState<Service[]>(initialServices ?? []);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(!initialServices);
   const [catalogFailed, setCatalogFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [form, setForm] = useState<FormState>(initialState);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+
+  const preselectFromUrl = useCallback((catalog: Service[]) => {
+    const slug = new URLSearchParams(window.location.search).get('service');
+    const selected = catalog.find((service) => service.slug === slug);
+    if (selected)
+      setForm((current) => ({
+        ...current,
+        serviceIds: [...new Set([...current.serviceIds, selected.id])],
+      }));
+  }, []);
 
   const loadCatalog = useCallback(async () => {
     setIsLoadingCatalog(true);
@@ -69,23 +82,15 @@ export function ReservationForm() {
       if (!res.ok) throw new Error('catalog');
       const body = (await res.json()) as { data: Service[] };
       setServices(body.data);
-      const slug = new URLSearchParams(window.location.search).get('service');
-      const selected = body.data.find((service) => service.slug === slug);
-      if (selected)
-        setForm((current) => ({
-          ...current,
-          serviceIds: [...new Set([...current.serviceIds, selected.id])],
-        }));
+      preselectFromUrl(body.data);
     } catch {
       setCatalogFailed(true);
     } finally {
       setIsLoadingCatalog(false);
     }
-  }, []);
+  }, [preselectFromUrl]);
 
   useEffect(() => {
-    void loadCatalog();
-
     // A finished payment means the stored reservation is done: start with an empty form.
     if (readSession<TienPayment>(SESSION_KEYS.payment)) clearReservationFlow();
     const reservation = readSession<TienReservation>(SESSION_KEYS.reservation);
@@ -104,7 +109,11 @@ export function ReservationForm() {
         date: getTomorrowInputValue(),
       }));
     }
-  }, [loadCatalog]);
+
+    if (catalogFromPage.current) preselectFromUrl(catalogFromPage.current);
+    else void loadCatalog();
+    setIsInteractive(true);
+  }, [loadCatalog, preselectFromUrl]);
 
   const accountName = user?.name ?? '';
   const accountPhone = user?.phone ?? '';
@@ -226,7 +235,7 @@ export function ReservationForm() {
     }
   };
 
-  if (isLoadingCatalog || !isReady) {
+  if (isLoadingCatalog) {
     return <LoadingSpinner label="Memuat katalog layanan..." />;
   }
 
@@ -261,7 +270,14 @@ export function ReservationForm() {
     .join(', ');
 
   return (
-    <form ref={formRef} className="booking" onSubmit={handleSubmit} noValidate>
+    // Inert until the page script runs: a plain browser submit would put the phone number in the URL.
+    <form
+      ref={formRef}
+      className="booking"
+      onSubmit={handleSubmit}
+      noValidate
+      inert={!isInteractive}
+    >
       <fieldset className="booking-group" {...invalid('serviceIds')}>
         <legend>Layanan</legend>
         <div className="booking-services">

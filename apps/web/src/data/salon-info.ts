@@ -45,11 +45,7 @@ export const salonInfo: SalonInfo = {
       isActive: true,
     },
   ],
-  stats: [
-    { label: 'Pelanggan Puas', value: '500+' },
-    { label: 'Tahun Pengalaman', value: '10+' },
-    { label: 'Layanan', value: '20+' },
-  ],
+  stats: [{ label: 'Tahun Pengalaman', value: '10+' }],
 };
 
 const LEGACY_PLACEHOLDER_TAGLINE = 'Hair care reservation experience for modern salon rituals.';
@@ -85,6 +81,22 @@ function isLegacyStats(items: SalonInfo['stats']): boolean {
   return items.map((item) => item.value).join('|') === '500+|5|20+';
 }
 
+/** Placeholder figures the owner asked to drop. Saved settings can still hold them. */
+const HIDDEN_STATS = new Set(['pelanggan puas', 'layanan']);
+
+function toPublicStats(items?: SalonInfo['stats']): SalonInfo['stats'] {
+  if (!items || isLegacyStats(items)) return salonInfo.stats;
+  const shown = items.filter((item) => !HIDDEN_STATS.has(item.label.trim().toLowerCase()));
+  return shown.length > 0 ? shown : salonInfo.stats;
+}
+
+/** Groups an Indonesian mobile number as +62 8xx-xxxx-xxxx. Any other number stays as typed. */
+function formatPhone(value: string): string {
+  const digits = value.replace(/\D/g, '').replace(/^0/, '62');
+  const match = /^62(8\d{2})(\d{4})(\d{3,5})$/.exec(digits);
+  return match ? `+62 ${match[1]}-${match[2]}-${match[3]}` : value;
+}
+
 export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
   if (!site) {
     return {
@@ -102,7 +114,8 @@ export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
     !rawAddress || LEGACY_PLACEHOLDER_ADDRESSES.has(rawAddress.toLowerCase())
       ? salonInfo.address
       : rawAddress;
-  const phone = !rawPhone || rawPhone === LEGACY_PLACEHOLDER_PHONE ? salonInfo.phone : rawPhone;
+  const phone =
+    !rawPhone || rawPhone === LEGACY_PLACEHOLDER_PHONE ? salonInfo.phone : formatPhone(rawPhone);
   const email =
     !rawEmail || rawEmail.toLowerCase() === LEGACY_PLACEHOLDER_EMAIL ? salonInfo.email : rawEmail;
   const operatingHours =
@@ -125,10 +138,7 @@ export function mergeSalonInfo(site?: Partial<SalonInfo> | null): SalonInfo {
     mapEmbedUrl: site.mapEmbedUrl || salonInfo.mapEmbedUrl,
     operatingHours,
     socialLinks: normalizeSocialLinks(site.socialLinks),
-    stats:
-      site.stats && site.stats.length > 0 && !isLegacyStats(site.stats)
-        ? site.stats
-        : salonInfo.stats,
+    stats: toPublicStats(site.stats),
   };
 }
 

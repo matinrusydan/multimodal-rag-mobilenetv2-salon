@@ -68,13 +68,22 @@ describe('socialLinks isActive helpers', () => {
     expect(salonInfo.phone).toBe('+62 813-2166-1545');
   });
 
-  it('mengganti angka bawaan lama, tetapi menghormati angka yang diatur sendiri', () => {
+  it('merapikan pengelompokan nomor ponsel tanpa mengubah angkanya', () => {
+    const phone = (value: string) => mergeSalonInfo({ phone: value }).phone;
+    expect(phone('+62 8132-1661-545')).toBe('+62 813-2166-1545');
+    expect(phone('081321661545')).toBe('+62 813-2166-1545');
+    expect(phone('(0265) 123456')).toBe('(0265) 123456');
+  });
+
+  it('mengganti angka bawaan lama, menghormati angka sendiri, dan menyembunyikan jumlah pelanggan serta layanan', () => {
     const stats = (value: string) => [
       { label: 'Pelanggan Puas', value: '500+' },
       { label: 'Tahun Pengalaman', value },
       { label: 'Layanan', value: '20+' },
     ];
-    expect(mergeSalonInfo({ stats: stats('5') }).stats[1].value).toBe('10+');
-    expect(mergeSalonInfo({ stats: stats('12') }).stats[1].value).toBe('12');
+    const shown = (value: string) => mergeSalonInfo({ stats: stats(value) }).stats;
+    expect(shown('5').map((item) => item.value)).toEqual(['10+']);
+    expect(shown('12').map((item) => item.value)).toEqual(['12']);
+    expect(mergeSalonInfo({ stats: stats('5').slice(0, 1) }).stats).toEqual(salonInfo.stats);
   });
 });

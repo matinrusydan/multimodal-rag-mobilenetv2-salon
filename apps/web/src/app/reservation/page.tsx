@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { ReservationForm } from '@/components/reservation/reservation-form';
 import { Section } from '@/components/ui/section';
+import { getBookingCatalog } from '@/lib/catalog';
 
 export const metadata: Metadata = {
   title: 'Reservasi Salon Rambut Online di Rajapolah',
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ReservationPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function ReservationPage() {
   return (
     <Section
       title="Atur jadwal perawatanmu"
@@ -21,7 +24,7 @@ export default function ReservationPage() {
       description="Bisa dengan atau tanpa akun."
       className="booking-section"
     >
-      <ReservationForm />
+      <ReservationForm initialServices={await getBookingCatalog()} />
     </Section>
   );
 }

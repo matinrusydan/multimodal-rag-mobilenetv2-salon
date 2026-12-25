@@ -1288,6 +1288,16 @@
     line-height: 0.95;
   }
 
+  .service-detail__content h1 span {
+    display: block;
+    margin-top: 0.75rem;
+    color: var(--salon-muted);
+    font-size: clamp(1.125rem, 2vw, 1.375rem);
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+
   .service-detail__meta {
     display: flex;
     flex-wrap: wrap;
@@ -1320,6 +1330,7 @@
     color: var(--salon-magenta);
   }
 
+  .service-guide,
   .service-visit,
   .service-others {
     display: grid;
@@ -1329,6 +1340,7 @@
     border-top: 1px solid rgba(234, 212, 223, 0.9);
   }
 
+  .service-guide h2,
   .service-visit h2,
   .service-others h2 {
     color: var(--salon-ink);
@@ -1336,6 +1348,27 @@
     line-height: 1.15;
   }
 
+  .service-guide {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 2rem clamp(2rem, 5vw, 4rem);
+  }
+
+  .service-guide ul {
+    display: grid;
+    gap: 0.65rem;
+    max-width: 60ch;
+    margin: 1rem 0 0;
+    padding-left: 1.15rem;
+    list-style: disc;
+    color: var(--salon-ink);
+    line-height: 1.6;
+  }
+
+  .service-guide > p {
+    grid-column: 1 / -1;
+  }
+
+  .service-guide p,
   .service-visit p {
     max-width: 65ch;
     color: var(--salon-muted);
@@ -1363,6 +1396,7 @@
     display: block;
   }
 
+  .service-guide a,
   .service-visit dd a,
   .service-others a {
     text-decoration: underline;
@@ -1772,7 +1806,8 @@
 
   .about-profile__stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 0.9rem;
     border-block: 1px solid var(--salon-line);
     padding-block: 1.15rem;
@@ -4917,7 +4952,7 @@
   }
 
   .about-profile__stats {
-    grid-template-columns: 1fr;
+    grid-auto-flow: row;
     gap: 0.85rem;
   }
 

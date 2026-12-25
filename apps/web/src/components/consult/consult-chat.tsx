@@ -478,7 +478,7 @@ export function ConsultChat() {
                     const title =
                       source.title ||
                       source.section ||
-                      (isWeb ? 'Artikel web' : source.file.replace(/\.md$/, ''));
+                      (isWeb ? 'Artikel web' : 'Panduan perawatan');
                     const label = source.citation_number
                       ? `[${source.citation_number}] ${title}`
                       : title;

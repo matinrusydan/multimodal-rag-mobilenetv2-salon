@@ -6,8 +6,7 @@ import { resolveServiceIcon } from '@/lib/service-icons';
 import { type MotionValue, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 const STACK_COLORS = ['#E8B4B8', '#A3B899', '#C9B3A8', '#B3A8C9'] as const;
 const PROGRESS_POINTS = [0, 0.28, 0.45, 1.0];
@@ -18,20 +17,12 @@ const X_MORPH = [30, 140, 250, 360] as const;
 const Y_MORPH = [50, 80, 105, 125] as const;
 const ROTATE_MORPH = [-10, -4, 2, 8] as const;
 
-const CardDeckButton = memo(function CardDeckButton({
-  service,
-  onSelect,
-}: {
-  service: Service;
-  onSelect: (service: Service) => void;
-}) {
+/** The name opens the service page. A tap anywhere else on the card goes to the booking form. */
+const ServiceDeckCard = memo(function ServiceDeckCard({ service }: { service: Service }) {
   return (
-    <button
-      type="button"
-      aria-label={`Reservasi ${service.name}`}
-      onClick={() => onSelect(service)}
+    <div
       style={{ backgroundColor: service.color }}
-      className="relative w-full h-full text-left rounded-[1.75rem] p-5 shadow-[0_12px_36px_rgba(136,14,79,0.08)] border border-white/25 flex flex-col justify-between overflow-hidden transition-transform duration-200 ease-out group-hover:scale-[1.03] group-active:scale-[0.98] cursor-pointer"
+      className="relative w-full h-full text-left rounded-[1.75rem] p-5 shadow-[0_12px_36px_rgba(136,14,79,0.08)] border border-white/25 flex flex-col justify-between overflow-hidden transition-transform duration-200 ease-out group-hover:scale-[1.03] group-active:scale-[0.98]"
     >
       {/* Decorative inner gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-black/5 pointer-events-none" />
@@ -63,37 +54,46 @@ const CardDeckButton = memo(function CardDeckButton({
 
       {/* Bottom Service Info & Pricing */}
       <div className="z-10 w-full text-[#3B111A] pt-2 border-t border-[#4A1525]/10">
-        <h3 className="text-xs sm:text-sm font-bold tracking-tight leading-snug mb-0.5 line-clamp-1">
-          {service.name}
+        <h3 className="text-xs sm:text-sm font-bold tracking-tight leading-snug mb-0.5">
+          <Link
+            href={`/services/${service.slug}`}
+            draggable={false}
+            className="relative z-10 inline-block max-w-full truncate align-bottom underline decoration-[#4A1525]/30 underline-offset-2 hover:decoration-current"
+          >
+            {service.name}
+          </Link>
         </h3>
         <div className="flex items-center justify-between">
           <span className="text-xs font-extrabold text-[#880E4F]">
             {formatRupiah(service.discountPrice || service.price)}
           </span>
-          <span className="text-[9px] text-[#880E4F] font-bold group-hover:translate-x-0.5 transition-transform duration-200">
+          <Link
+            href={`/reservation?service=${encodeURIComponent(service.slug)}`}
+            aria-label={`Reservasi ${service.name}`}
+            draggable={false}
+            className="text-[9px] text-[#880E4F] font-bold after:absolute after:inset-0"
+          >
             Reservasi →
-          </span>
+          </Link>
         </div>
       </div>
-    </button>
+    </div>
   );
 });
 
 const StackedCardCss = memo(function StackedCardCss({
   service,
   index,
-  handleReservasi,
 }: {
   service: Service;
   index: number;
-  handleReservasi: (service: Service) => void;
 }) {
   return (
     <div
       style={{ transformOrigin: 'center bottom' }}
       className={`absolute w-[230px] h-[230px] sm:w-[275px] sm:h-[275px] select-none cursor-pointer group featured-card featured-card--${index}`}
     >
-      <CardDeckButton service={service} onSelect={handleReservasi} />
+      <ServiceDeckCard service={service} />
     </div>
   );
 });
@@ -104,14 +104,12 @@ const StackedCardJs = memo(function StackedCardJs({
   totalCards,
   scrollYProgress,
   multiplier,
-  handleReservasi,
 }: {
   service: Service;
   index: number;
   totalCards: number;
   scrollYProgress: MotionValue<number>;
   multiplier: number;
-  handleReservasi: (service: Service) => void;
 }) {
   const xInit = (X_INIT[index] ?? 0) * multiplier;
   const yInit = Y_INIT[index] ?? 0;
@@ -139,7 +137,7 @@ const StackedCardJs = memo(function StackedCardJs({
       }}
       className="absolute w-[230px] h-[230px] sm:w-[275px] sm:h-[275px] select-none cursor-pointer group"
     >
-      <CardDeckButton service={service} onSelect={handleReservasi} />
+      <ServiceDeckCard service={service} />
     </motion.div>
   );
 });
@@ -170,10 +168,8 @@ function DeckHeadingContent() {
 
 function StackedServicesScrollJsFallback({
   featuredServices,
-  handleReservasi,
 }: {
   featuredServices: Service[];
-  handleReservasi: (service: Service) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const morphBlockRef = useRef<HTMLDivElement>(null);
@@ -273,7 +269,6 @@ function StackedServicesScrollJsFallback({
                   totalCards={featuredServices.length}
                   scrollYProgress={scrollYProgress}
                   multiplier={multiplier}
-                  handleReservasi={handleReservasi}
                 />
               ))}
             </div>
@@ -303,7 +298,6 @@ export function StackedServicesScroll({ services }: { services: Service[] }) {
   const scrollCueRef = useRef<HTMLDivElement>(null);
   const morphSentinelRef = useRef<HTMLDivElement>(null);
   const cueSentinelRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
   const [useJsFallback, setUseJsFallback] = useState(false);
 
   const featuredServices = useMemo(() => {
@@ -383,20 +377,8 @@ export function StackedServicesScroll({ services }: { services: Service[] }) {
     };
   }, [useJsFallback]);
 
-  const handleReservasi = useCallback(
-    (service: Service) => {
-      router.push(`/reservation?service=${encodeURIComponent(service.slug)}`);
-    },
-    [router],
-  );
-
   if (useJsFallback) {
-    return (
-      <StackedServicesScrollJsFallback
-        featuredServices={featuredServices}
-        handleReservasi={handleReservasi}
-      />
-    );
+    return <StackedServicesScrollJsFallback featuredServices={featuredServices} />;
   }
 
   return (
@@ -445,12 +427,7 @@ export function StackedServicesScroll({ services }: { services: Service[] }) {
           <div className="relative w-full flex items-center justify-center min-h-[260px] md:h-[450px] mt-48 sm:mt-40 md:mt-0">
             <div className="relative w-full max-w-[280px] sm:max-w-[325px] h-[280px] sm:h-[325px] flex items-center justify-center">
               {featuredServices.map((service, index) => (
-                <StackedCardCss
-                  key={service.id}
-                  service={service}
-                  index={index}
-                  handleReservasi={handleReservasi}
-                />
+                <StackedCardCss key={service.id} service={service} index={index} />
               ))}
             </div>
           </div>

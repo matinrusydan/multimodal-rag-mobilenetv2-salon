@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { parseBenefits } from '@/components/admin/services-manager';
@@ -46,6 +47,28 @@ it('saat server terganggu, beranda tidak menampilkan harga lama', async () => {
   backend.backendRequest.mockRejectedValue(new Error('down'));
   const { container } = render(<FeaturedServices services={await getServices()} />);
   expect(container).toBeEmptyDOMElement();
+});
+
+it('kartu beranda memuat link ke halaman layanan dan ke reservasi sejak dari server', async () => {
+  backend.backendRequest.mockResolvedValue([row]);
+  const html = renderToString(<FeaturedServices services={await getServices()} />);
+  expect(html).toContain('href="/services/precision-haircut"');
+  expect(html).toContain('href="/reservation?service=precision-haircut"');
+});
+
+it('judul memuat kata yang dicari orang, dan panduan hanya muncul untuk kategori yang punya', async () => {
+  backend.backendRequest.mockResolvedValue([{ ...row, category: 'Haircut' }]);
+  const { rerender } = render(<ServiceDetail service={await getServiceBySlug(row.slug)} />);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+    'Potong Baru Potong Rambut di Rajapolah',
+  );
+  expect(screen.getByRole('region', { name: 'Panduan Potong Baru' })).toBeInTheDocument();
+  expect(screen.getByText(/Sudah termasuk keramas dan blow/)).toBeInTheDocument();
+
+  backend.backendRequest.mockResolvedValue([{ ...row, category: 'Kategori baru' }]);
+  rerender(<ServiceDetail service={await getServiceBySlug(row.slug)} />);
+  expect(screen.queryByRole('region')).toBeNull();
+  expect(screen.queryByText(/Sudah termasuk/)).toBeNull();
 });
 
 it('membaca satu manfaat per baris', () => {
