@@ -29,7 +29,9 @@ def select_evidence(query,corpus,candidates):
         'conditioner','shampoo','panas','heat','styling','sisir','panduan','tips','edukasi',
         'cara','bagaimana','mengapa','kenapa','manfaat','rekomendasi',
         # How long a result lasts is care advice, not the service duration in the catalog.
-        'tahan','bertahan','awet','pudar','luntur'})
+        'tahan','bertahan','awet','pudar','luntur',
+        # Salon answers that the price list does not carry.
+        'termasuk','bleaching','panjang','pendek','cocok'})
     keep=[];reasons=[]
     for i in candidates:
         d=corpus[i]

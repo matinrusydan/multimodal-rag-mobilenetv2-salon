@@ -1,0 +1,19 @@
+{
+  "version": "curated-care-v3",
+  "document_count": 21,
+  "contains_business_snapshot": false,
+  "base_bundle": {
+    "version": "curated-care-v2",
+    "manifest_sha256": "3a52f79472306e0717d72da75a2b24e0f0f053ec4999ad5f73dbfd814da6e2ab"
+  },
+  "additions": {
+    "file": "salon-answers-2026-12-26.json",
+    "document_count": 5
+  },
+  "output_sha256": {
+    "corpus.json": "1e72dd10317a9585537324af13003f1e5dcd2c2c5b1497ed45373ecd9a339760",
+    "source-register.json": "de7ac9abbd669f5f6164de34ac504bae0738ee23dfe4a395acc8980384146d2f"
+  },
+  "review_status": "per_document; no expert or researcher approval implied",
+  "runtime": "Use live catalog for prices and durations; no snapshot fallback"
+}

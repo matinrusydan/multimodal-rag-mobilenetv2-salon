@@ -15,6 +15,8 @@ def service_clarification(query: str, corpus_file: Path, *, corpus=None, live=Fa
     if not re.search(r'\b(harga|biaya|tarif|price|cost)\b',text) and re.search(r'kondisioner|conditioner|leave[ -]?in|sampo|shampoo',text):
         return None  # Product dwell time is not a request for a salon service.
     if re.search(r'promo|diskon|histori|kemarin|dulu|sebelum|bulan lalu|minggu lalu',text):return None
+    if live and re.search(r'bleach|rambut\w*\s+(?:yang\s+)?(?:panjang|pendek)',text):
+        return None  # Answered by the salon documents, not by the list of services.
     if corpus is None:corpus=json.loads(corpus_file.read_text(encoding='utf-8'))
     services=[d for d in corpus if d['source_type']=='db']
     if not services:return None

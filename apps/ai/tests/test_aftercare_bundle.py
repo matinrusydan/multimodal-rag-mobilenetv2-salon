@@ -1,4 +1,4 @@
-"""The v2 bundle keeps every v1 document and answers aftercare questions from sources."""
+"""Newer bundles keep every earlier document and answer customers from sources."""
 
 import json
 from unittest.mock import AsyncMock
@@ -11,20 +11,28 @@ from app.rag.extend_runtime_corpus import extend
 
 RUNTIME = BASE_DIR / "rag/runtime"
 ADDITIONS = BASE_DIR / "rag/sources/aftercare-2026-12-25.json"
+SALON_ANSWERS = BASE_DIR / "rag/sources/salon-answers-2026-12-26.json"
 
 
 def bundle(version: str) -> list[dict]:
     return load_corpus(RUNTIME / version / "corpus.json", require_manifest=True)
 
 
-def test_v2_is_v1_plus_the_reviewed_additions(tmp_path):
-    extend(RUNTIME / "curated-care-v1", ADDITIONS, tmp_path / "curated-care-v2")
+@pytest.mark.parametrize(
+    "base,additions,new",
+    [
+        ("curated-care-v1", ADDITIONS, "curated-care-v2"),
+        ("curated-care-v2", SALON_ANSWERS, "curated-care-v3"),
+    ],
+)
+def test_new_bundle_is_the_base_plus_reviewed_additions(tmp_path, base, additions, new):
+    extend(RUNTIME / base, additions, tmp_path / new)
 
     for name in ("corpus.json", "source-register.json", "manifest.json"):
-        built = (tmp_path / "curated-care-v2" / name).read_bytes()
-        assert built == (RUNTIME / "curated-care-v2" / name).read_bytes(), name
-    previous = bundle("curated-care-v1")
-    assert bundle("curated-care-v2")[: len(previous)] == previous
+        built = (tmp_path / new / name).read_bytes()
+        assert built == (RUNTIME / new / name).read_bytes(), name
+    previous = bundle(base)
+    assert bundle(new)[: len(previous)] == previous
 
 
 def test_existing_bundle_is_never_overwritten():
@@ -33,7 +41,7 @@ def test_existing_bundle_is_never_overwritten():
 
 
 def test_every_wash_wait_document_states_the_salon_rule():
-    documents = [d for d in bundle("curated-care-v2") if "wash-wait" in d["id"]]
+    documents = [d for d in bundle("curated-care-v3") if "wash-wait" in d["id"]]
 
     assert len(documents) == 3
     assert all("TIEN SALON" in d["text"] and "3 hari" in d["text"] for d in documents)
@@ -60,6 +68,22 @@ def test_every_wash_wait_document_states_the_salon_rule():
             "care:S10:keratin-wash-wait:v1",
             "3 hari",
         ),
+        (
+            "Potong rambut udah termasuk keramas?",
+            "salon:T02:haircut-includes:v1",
+            "termasuk keramas",
+        ),
+        (
+            "Harga rambut panjang beda nggak?",
+            "salon:T02:same-price-hair-length:v1",
+            "sama untuk rambut pendek",
+        ),
+        ("Berapa harga bleaching?", "salon:T02:bleaching-accepted:v1", "bleaching"),
+        (
+            "Rambut bekas bleaching bisa smoothing?",
+            "salon:T02:straightening-after-bleach:v1",
+            "harus treatment dulu",
+        ),
     ],
 )
 async def test_aftercare_questions_reach_the_model_with_evidence(
@@ -72,7 +96,7 @@ async def test_aftercare_questions_reach_the_model_with_evidence(
     monkeypatch.setattr(
         settings,
         "rag_runtime_corpus_file",
-        RUNTIME / "curated-care-v2/corpus.json",
+        RUNTIME / "curated-care-v3/corpus.json",
     )
     monkeypatch.setattr(settings, "rag_knowledge_dir", RUNTIME / "no-local-notes")
     services = [

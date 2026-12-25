@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from app.rag.answer_policy import source_payload
 from app.rag.retriever import RetrievedDoc
-from app.rag.service_matching import match_services
+from app.rag.service_matching import everyday_label,match_services,remove_service_words
 
 MONEY = r'(?:rp\.?\s*)?(\d+(?:[.,]\d+)*)(?:\s*(ribu|rb|k|juta|jt)\b)?'
 CARE = re.compile(r'bagaimana|mengapa|kenapa|cara\b|kondisioner|conditioner|sampo|shampoo|keramas|kering|rusak|rontok|ketombe|perih|resep|obat')
@@ -116,8 +116,7 @@ def catalog_answer(query, corpus, *, mode='snapshot'):
         residual=text
         for item in named:
             residual=residual.replace(item['fields']['name'].casefold(),' ')
-        from app.rag.service_matching import ALIASES
-        for alias in ALIASES:residual=re.sub(r'(?<!\w)'+re.escape(alias)+r'(?!\w)',' ',residual)
+        residual=remove_service_words(residual,named)
         allowed=set('berapa berapakah harga biaya tarif dan serta durasi lama menit reguler layanan treatment perawatan apa yang tercatat sekarang saat ini tolong sebutkan jelaskan perbedaan beda selisih dibanding dibandingkan bandingkan dengan antara itu nya salon di tien untuk'.split())
         simple=all(word in allowed for word in re.findall(r'\w+',residual))
         if requested and (mode=='unavailable' or not records or (named and simple)):
@@ -145,7 +144,8 @@ def catalog_answer(query, corpus, *, mode='snapshot'):
             fields=d['fields'];values=[]
             if 'price' in plan['fields']:values.append('harga **'+rupiah(fields['price'])+'**')
             if 'duration_min' in plan['fields']:values.append('durasi **'+str(fields['duration_min'])+' menit**')
-            lines.append(f"- **{fields['name']}**: "+'; '.join(values)+f'. [{number}]')
+            label=everyday_label(d)
+            lines.append(f"- **{fields['name']}**"+(f' ({label})' if label else '')+': '+', '.join(values)+f'. [{number}]')
         if len(named)==2 and re.search(r'beda|banding|selisih',text):
             a,b=[d['fields'] for d in named]
             if 'price' in plan['fields']:lines.append('Selisih harga: '+rupiah(abs(a['price']-b['price']))+'.')

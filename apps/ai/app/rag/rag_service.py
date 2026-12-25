@@ -128,6 +128,30 @@ def _human_doc_title(doc: RetrievedDoc) -> str:
     return cleaned.capitalize() if cleaned else "Panduan perawatan rambut"
 
 
+def _with_named_services(
+    query: str, corpus: list[dict], docs: list[RetrievedDoc]
+) -> list[RetrievedDoc]:
+    """Put a service the customer named first when ranking missed its record.
+
+    "Potong rambut" shares no word with the record "Precision Haircut".
+    """
+    from app.rag.service_matching import match_services
+
+    found = {doc.id for doc in docs}
+    services = [d for d in corpus if d["source_type"] == "db"]
+    return [
+        RetrievedDoc(
+            id=d["id"],
+            file=d["file"],
+            section=d["section"],
+            snippet=d["text"],
+            metadata={k: v for k, v in d.items() if k not in {"text", "fields"}},
+        )
+        for d in match_services(query, services)
+        if d["id"] not in found
+    ] + docs
+
+
 def _readable_service(text: str) -> str:
     """Turn a live catalog record into a sentence; other text is returned as is."""
     record = re.fullmatch(
@@ -500,7 +524,11 @@ class RagService:
             from app.rag.bm25_retrieval import retrieve
 
             kb_docs = (
-                retrieve(query, self.top_k, corpus=live_corpus)
+                _with_named_services(
+                    query,
+                    live_corpus,
+                    retrieve(query, self.top_k, corpus=live_corpus),
+                )
                 if live_services
                 else retrieve(query, self.top_k)
             )

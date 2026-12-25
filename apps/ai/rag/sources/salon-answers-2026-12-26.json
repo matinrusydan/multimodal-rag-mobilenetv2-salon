@@ -1,0 +1,54 @@
+{
+  "prepared_date": "2026-12-26",
+  "sources": [
+    {
+      "id": "T02",
+      "title": "Keterangan layanan TIEN SALON",
+      "url": null,
+      "source_type": "salon_policy",
+      "document_date": "2026-12-25",
+      "date_kind": "owner_confirmation_date",
+      "inspected_on": "2026-12-26",
+      "content_locator": "Konfirmasi langsung pemilik salon",
+      "status": "owner_confirmed",
+      "expert_validation": "not_performed"
+    }
+  ],
+  "documents": [
+    {
+      "id": "salon:T02:haircut-includes:v1",
+      "source_id": "T02",
+      "section": "Potong rambut sudah termasuk keramas dan blow",
+      "text": "Potong rambut di TIEN SALON sudah termasuk keramas dan blow.",
+      "scope_limit": "Keterangan salon dari pemilik, bukan hasil penelitian."
+    },
+    {
+      "id": "salon:T02:same-price-hair-length:v1",
+      "source_id": "T02",
+      "section": "Harga untuk rambut pendek dan rambut panjang",
+      "text": "Harga layanan di TIEN SALON sama untuk rambut pendek dan rambut panjang.",
+      "scope_limit": "Keterangan salon dari pemilik, bukan hasil penelitian."
+    },
+    {
+      "id": "salon:T02:bleaching-accepted:v1",
+      "source_id": "T02",
+      "section": "Bleaching di TIEN SALON",
+      "text": "TIEN SALON menerima bleaching. Harga dan durasi bleaching belum ada di daftar harga, jadi tanyakan langsung ke salon.",
+      "scope_limit": "Keterangan salon dari pemilik, bukan hasil penelitian."
+    },
+    {
+      "id": "salon:T02:straightening-after-bleach:v1",
+      "source_id": "T02",
+      "section": "Smoothing atau keratin untuk rambut bekas bleaching",
+      "text": "Rambut yang pernah di-bleaching boleh di-smoothing atau dikeratin di TIEN SALON, tetapi harus treatment dulu. Tanyakan ke stylist treatment yang perlu dilakukan.",
+      "scope_limit": "Keterangan salon dari pemilik, bukan hasil penelitian."
+    },
+    {
+      "id": "salon:T02:straightening-suits:v1",
+      "source_id": "T02",
+      "section": "Rambut yang cocok untuk smoothing dan keratin",
+      "text": "Smoothing dan keratin di TIEN SALON cocok untuk rambut yang kusut, keriting, atau susah diatur.",
+      "scope_limit": "Keterangan salon dari pemilik, bukan hasil penelitian."
+    }
+  ]
+}

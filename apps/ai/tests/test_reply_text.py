@@ -76,6 +76,16 @@ def test_model_never_reads_document_file_names():
     assert ".md" not in prompt
 
 
+def test_model_is_told_to_stay_on_the_question_and_the_evidence():
+    system, user = (
+        m["content"] for m in build_prompt("Keratin tahan berapa lama?", [])
+    )
+
+    assert "HANYA yang ditanyakan" in system and "hanya yang ditanyakan" in user
+    assert "penjelasan yang tidak tertulis di dokumen" in system
+    assert "bukan hasil atau janji TIEN SALON" in system
+
+
 @pytest.mark.asyncio
 async def test_chat_route_returns_the_cleaned_reply(monkeypatch):
     from app.routers import chat
